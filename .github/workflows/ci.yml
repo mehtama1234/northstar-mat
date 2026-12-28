@@ -1,0 +1,17 @@
+name: NorthStar-Mat CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run 4-Gate Hardware Verification Pipeline
+        run: |
+          chmod +x scripts/run_all_gates.sh
+          ./scripts/run_all_gates.sh

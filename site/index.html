@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NorthStar-Mat v1.0.0 — Atomistic MD &amp; Solid-State Battery Electrolyte Dashboard</title>
+<style>
+  :root {
+    --bg: #0b1017;
+    --panel: #131b26;
+    --border: #223044;
+    --text: #e6edf3;
+    --muted: #8b9bb0;
+    --accent: #38bdf8;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 28px 20px 60px;
+    background: var(--bg);
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1180px; margin: 0 auto; }
+  header {
+    display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline;
+    border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 24px;
+  }
+  h1 { margin: 0; font-size: 1.65rem; letter-spacing: -0.02em; }
+  .sub { color: var(--muted); font-size: 0.92rem; margin-top: 4px; }
+  .pill {
+    display: inline-block; padding: 4px 10px; border-radius: 999px;
+    font-size: 0.78rem; font-weight: 600; background: #0f2922; color: var(--green);
+    border: 1px solid #1e5243;
+  }
+  .kpis {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px; margin-bottom: 24px;
+  }
+  .kpi {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 16px;
+  }
+  .kpi-label { color: var(--muted); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.04em; }
+  .kpi-val { font-size: 1.6rem; font-weight: 700; margin-top: 4px; color: var(--accent); }
+  .kpi-val.green { color: var(--green); }
+  .kpi-sub { color: var(--muted); font-size: 0.82rem; margin-top: 4px; }
+  .grid-2 {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr));
+    gap: 18px; margin-bottom: 24px;
+  }
+  .card {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 18px;
+  }
+  .card h2 { margin: 0 0 6px; font-size: 1.08rem; }
+  .card p.desc { margin: 0 0 12px; color: var(--muted); font-size: 0.85rem; }
+  svg { width: 100%; height: auto; display: block; background: #0d141e; border-radius: 8px; border: 1px solid #1c2838; }
+  .inspector {
+    margin-top: 10px; padding: 10px 12px; background: #0d141e; border: 1px solid #1c2838;
+    border-radius: 8px; font-size: 0.84rem; color: var(--text); min-height: 44px;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+  th, td { padding: 9px 10px; border-bottom: 1px solid var(--border); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; }
+  td.accent { color: var(--accent); font-weight: 700; }
+  .badge.pass {
+    background: #0f2922; color: var(--green); border: 1px solid #1e5243;
+    padding: 2px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 700;
+  }
+  footer { margin-top: 28px; color: var(--muted); font-size: 0.8rem; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>NorthStar-Mat v1.0.0</h1>
+      <div class="sub">Hardware-Verified Atomistic Molecular Dynamics &amp; Solid-State Li-Ion Electrolyte Optimizer (x86_64 AVX2+FMA, 4-Core OpenMP, Zero-CDN)</div>
+    </div>
+    <span class="pill">ORACLE VERIFIED &bull; MEASURED ON SILICON (CPU)</span>
+  </header>
+
+  <section class="kpis">
+    <div class="kpi">
+      <div class="kpi-label">Peak MD Speedup (N=8,192)</div>
+      <div class="kpi-val">292.9x</div>
+      <div class="kpi-sub">v0 524.6 ms &rarr; v2 NVE 1.79 ms/step</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Oracle Force Agreement</div>
+      <div class="kpi-val green">2.74e-16</div>
+      <div class="kpi-sub">||F_v2 &minus; F_oracle||_inf &lt; 1e-11 (FP64 exact)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Electrolyte Conductivity Gain</div>
+      <div class="kpi-val green">13.56x</div>
+      <div class="kpi-sub">0.73 &rarr; 9.96 mS/cm (300 K)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Verified Pareto Frontier</div>
+      <div class="kpi-val">25 pts</div>
+      <div class="kpi-sub">All satisfy V &ge; 4.3 V &amp; G &ge; 6.8 GPa (Monroe-Newman)</div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>3D MD Mean-Squared Displacement MSD(t) at 800 K</h2>
+      <p class="desc">Unwrapped Li+ trajectory MSD(t) comparing Baseline Garnet vs Evolved Superionic Electrolyte. Hover data points to inspect.</p>
+      <svg id="msd-svg" viewBox="0 0 540 310" role="img" aria-label="MSD curve"></svg>
+      <div class="inspector" id="msd-info">Hover over any point on the MSD curves to inspect time (ps) and mean-squared displacement (&Aring;&sup2;).</div>
+    </div>
+    <div class="card">
+      <h2>Solid-State Electrolyte Pareto Frontier (&sigma; vs V_window)</h2>
+      <p class="desc">NSGA-style evolutionary search (197 MD evaluations). Green points are Oracle-verified Pareto optimal (G &ge; 6.8 GPa, V &ge; 4.3 V).</p>
+      <svg id="pareto-svg" viewBox="0 0 540 310" role="img" aria-label="Pareto frontier"></svg>
+      <div class="inspector" id="pareto-info">Hover or click any Pareto point to inspect lattice spacing a, screening &kappa;, vacancy x_vac, stiffness k_lat, and shear modulus G.</div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Silicon Molecular Dynamics Benchmark &amp; Oracle Verification</h2>
+    <p class="desc">Shifted-Force Lennard-Jones 12-6 + Screened Yukawa Coulomb in 3D Minimum-Image PBC (200-step Velocity-Verlet NVE, dt = 0.25 fs).</p>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Atoms (N)</th>
+            <th>Box L</th>
+            <th>v0 Scalar O(N&sup2;)</th>
+            <th>v1 Cell-List</th>
+            <th>v2 Single Force</th>
+            <th>v2 NVE / Step</th>
+            <th>Speedup (v2/v0)</th>
+            <th>||dF||_inf</th>
+            <th>NVE |dE/E|</th>
+            <th>Oracle</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>512</td><td>28.80 &Aring;</td><td>2.615 ms</td><td>1.105 ms</td><td>0.927 ms</td><td>0.138 ms</td><td class='accent'>19.0x</td><td>2.84e-16</td><td>6.32e-06</td><td><span class='badge pass'>PASS</span></td></tr><tr><td>2,048</td><td>45.72 &Aring;</td><td>33.964 ms</td><td>3.384 ms</td><td>3.769 ms</td><td>0.408 ms</td><td class='accent'>83.3x</td><td>2.50e-16</td><td>2.76e-06</td><td><span class='badge pass'>PASS</span></td></tr><tr><td>8,192</td><td>72.57 &Aring;</td><td>524.606 ms</td><td>15.209 ms</td><td>11.727 ms</td><td>1.791 ms</td><td class='accent'>292.9x</td><td>2.74e-16</td><td>4.71e-06</td><td><span class='badge pass'>PASS</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer>
+    NorthStar-Mat v1.0.0 &bull; Self-contained offline build &bull; Zero external CDN requests &bull; Best High-Voltage Candidate: V=5.51 V, &sigma;=0.71 mS/cm, G=19.7 GPa
+  </footer>
+</div>
+
+<script>
+const DATA = {"project": "NorthStar-Mat", "version": "1.0.0", "measured_on_silicon": true, "gpu_measured": false, "hardware": {"arch": "x86_64", "isa": "AVX2+FMA", "omp_threads": 4}, "all_gates_verified": true, "md_benchmarks": [{"N": 512, "box_L_A": 28.8, "v0_force_ms": 2.6148213, "v1_force_ms": 1.10476, "v2_force_ms": 0.9266701, "v1_nve_ms_per_step": 1.20690975, "v2_nve_ms_per_step": 0.13755329, "speedup_force_v2_vs_v0": 2.82173914967, "speedup_nve_v2_vs_v0": 19.0095147851, "speedup_nve_v2_vs_v1": 8.77412492278, "v2_force_linf_err": 2.8449465006e-16, "v2_energy_rel_err": 8.08796996353e-16, "v2_newton3_linf": 4.85722573274e-16, "nve_steps": 200, "verlet_rebuilds": 3, "nve_rel_energy_drift": 6.31971183482e-06, "nve_momentum_linf": 9.9434349643e-15, "verified": true}, {"N": 2048, "box_L_A": 45.7171502967, "v0_force_ms": 33.9638306667, "v1_force_ms": 3.3835868, "v2_force_ms": 3.7690417, "v1_nve_ms_per_step": 3.72696965, "v2_nve_ms_per_step": 0.407819205, "speedup_force_v2_vs_v0": 9.01126423374, "speedup_nve_v2_vs_v0": 83.2815871598, "speedup_nve_v2_vs_v1": 9.13877915583, "v2_force_linf_err": 2.49800180541e-16, "v2_energy_rel_err": 2.09725178277e-16, "v2_newton3_linf": 2.09641332072e-15, "nve_steps": 200, "verlet_rebuilds": 4, "nve_rel_energy_drift": 2.75684249278e-06, "nve_momentum_linf": 1.1066147998e-13, "verified": true}, {"N": 8192, "box_L_A": 72.5714524739, "v0_force_ms": 524.606121, "v1_force_ms": 15.2090548, "v2_force_ms": 11.7267604, "v1_nve_ms_per_step": 15.8297078, "v2_nve_ms_per_step": 1.79106648, "speedup_force_v2_vs_v0": 44.7358096444, "speedup_nve_v2_vs_v0": 292.901534844, "speedup_nve_v2_vs_v1": 8.83814642101, "v2_force_linf_err": 2.74086309204e-16, "v2_energy_rel_err": 8.28294811475e-15, "v2_newton3_linf": 4.43005007678e-15, "nve_steps": 200, "verlet_rebuilds": 4, "nve_rel_energy_drift": 4.70577125937e-06, "nve_momentum_linf": 2.65752697626e-13, "verified": true}], "battery_optimization": {"runtime_ms": 1158.343309, "total_evaluations": 197, "feasible_count": 185, "conductivity_gain_x": 13.5585512097, "constraints": {"min_voltage_window_V": 4.3, "min_shear_modulus_GPa": 6.8}, "baseline": {"family": "baseline_garnet", "a_lattice_A": 3.62, "kappa_invA": 0.36, "x_vac": 0.08, "k_lat_eV_A2": 2.15, "sigma_mS_cm": 0.734590297323, "voltage_window_V": 5.194, "shear_modulus_GPa": 13.5340820825, "D_Li_300K_cm2_s": 1.16084150999e-08, "D_md_800K_cm2_s": 0.000232224814458, "activation_eV": 0.40965, "n_Li_per_A3": 0.010210711564, "oracle_verified": true, "msd_time_ps": [0, 0.036, 0.072, 0.108, 0.144, 0.18, 0.216, 0.252, 0.288, 0.324, 0.36, 0.396, 0.432, 0.468, 0.504, 0.54, 0.576, 0.612, 0.648, 0.684, 0.72, 0.756, 0.792, 0.828, 0.864], "msd_A2": [0, 0.289818984833, 0.914633738092, 1.62462100469, 2.13667771661, 2.66631160302, 3.39432915283, 4.20535605973, 4.90404491895, 5.8070813615, 6.66137791906, 7.1581276431, 7.57319337779, 8.11129847277, 8.3907470243, 8.74740518108, 9.48231036029, 10.0409176424, 10.1258293749, 9.92156851156, 10.231881281, 10.4320041848, 10.7723506209, 11.4407903015, 12.3058676881]}, "best_conductivity": {"family": "evolved_sulfide", "a_lattice_A": 3.84632280807, "kappa_invA": 0.8797199155, "x_vac": 0.203679980204, "k_lat_eV_A2": 2.13052060112, "sigma_mS_cm": 9.95998016442, "voltage_window_V": 4.35941266718, "shear_modulus_GPa": 8.66721054579, "D_Li_300K_cm2_s": 2.16768226237e-07, "D_md_800K_cm2_s": 0.000237798971825, "activation_eV": 0.289556967321, "n_Li_per_A3": 0.00741389787731, "oracle_verified": true, "msd_time_ps": [0, 0.036, 0.072, 0.108, 0.144, 0.18, 0.216, 0.252, 0.288, 0.324, 0.36, 0.396, 0.432, 0.468, 0.504, 0.54, 0.576, 0.612, 0.648, 0.684, 0.72, 0.756, 0.792, 0.828, 0.864], "msd_A2": [0, 0.322397907683, 1.16747818393, 2.29058960603, 3.92306115888, 5.29000319175, 6.26425341079, 7.03859712314, 7.80174540955, 8.42732748692, 8.78168142761, 9.36505836387, 10.0887467873, 10.7382782261, 10.809472412, 11.2149374971, 11.7748469053, 12.7018333828, 13.597300521, 14.825374478, 16.2641432739, 16.2086523456, 15.5447553668, 15.2758839731, 15.4427001511]}, "best_voltage": {"family": "evolved_garnet", "a_lattice_A": 3.81069425305, "kappa_invA": 0.3, "x_vac": 0.06, "k_lat_eV_A2": 3.1434159858, "sigma_mS_cm": 0.712902452949, "voltage_window_V": 5.50955151688, "shear_modulus_GPa": 19.6869215094, "D_Li_300K_cm2_s": 1.31414853175e-08, "D_md_800K_cm2_s": 0.000296130557914, "activation_eV": 0.414574319157, "n_Li_per_A3": 0.00875325145802, "oracle_verified": true}, "pareto_frontier": [{"family": "evolved_garnet", "sigma_mS_cm": 0.712902452949, "voltage_window_V": 5.50955151688, "shear_modulus_GPa": 19.6869215094, "a_lattice_A": 3.81069425305, "kappa_invA": 0.3, "x_vac": 0.06, "k_lat_eV_A2": 3.1434159858, "oracle_verified": true}, {"family": "evolved_garnet", "sigma_mS_cm": 1.82052674029, "voltage_window_V": 5.43243473712, "shear_modulus_GPa": 18.1618605257, "a_lattice_A": 4.04364520674, "kappa_invA": 0.3, "x_vac": 0.0681128735506, "k_lat_eV_A2": 3.10833242814, "oracle_verified": true}, {"family": "evolved_garnet", "sigma_mS_cm": 2.30487236917, "voltage_window_V": 5.36463890908, "shear_modulus_GPa": 15.2492936781, "a_lattice_A": 3.92331103891, "kappa_invA": 0.315997367931, "x_vac": 0.136362184112, "k_lat_eV_A2": 2.78348240824, "oracle_verified": true}, {"family": "evolved_garnet", "sigma_mS_cm": 3.21142791954, "voltage_window_V": 5.27760482728, "shear_modulus_GPa": 13.6859794514, "a_lattice_A": 4.04702922705, "kappa_invA": 0.345447888928, "x_vac": 0.199600730363, "k_lat_eV_A2": 2.84967923026, "oracle_verified": true}, {"family": "evolved_garnet", "sigma_mS_cm": 3.51417147792, "voltage_window_V": 5.23499377382, "shear_modulus_GPa": 12.4952935285, "a_lattice_A": 4.10668096491, "kappa_invA": 0.31193875599, "x_vac": 0.165942515624, "k_lat_eV_A2": 2.48420766568, "oracle_verified": true}, {"family": "evolved_garnet", "sigma_mS_cm": 3.83700284536, "voltage_window_V": 5.18028878102, "shear_modulus_GPa": 11.9359935811, "a_lattice_A": 3.94519169798, "kappa_invA": 0.337934539037, "x_vac": 0.0990467083599, "k_lat_eV_A2": 2.10097160225, "oracle_verified": true}, {"family": "evolved_garnet", "sigma_mS_cm": 4.79895269293, "voltage_window_V": 5.14583711598, "shear_modulus_GPa": 12.3948789086, "a_lattice_A": 4.10897567929, "kappa_invA": 0.422259188684, "x_vac": 0.256039451757, "k_lat_eV_A2": 2.94176471155, "oracle_verified": true}, {"family": "evolved", "sigma_mS_cm": 5.43830300467, "voltage_window_V": 5.0790801931, "shear_modulus_GPa": 9.52647874273, "a_lattice_A": 4.06384244054, "kappa_invA": 0.31884555945, "x_vac": 0.0829630573791, "k_lat_eV_A2": 1.68058307234, "oracle_verified": true}, {"family": "evolved_halide", "sigma_mS_cm": 6.03094787477, "voltage_window_V": 5.03648695027, "shear_modulus_GPa": 13.1366727697, "a_lattice_A": 4.07421874041, "kappa_invA": 0.476716389144, "x_vac": 0.145463493592, "k_lat_eV_A2": 2.67257550593, "oracle_verified": true}, {"family": "evolved_garnet", "sigma_mS_cm": 6.40115404385, "voltage_window_V": 5.01664651079, "shear_modulus_GPa": 10.6346628501, "a_lattice_A": 4.10681479893, "kappa_invA": 0.426162015385, "x_vac": 0.204976176464, "k_lat_eV_A2": 2.33217295253, "oracle_verified": true}, {"family": "evolved_halide", "sigma_mS_cm": 7.52782182752, "voltage_window_V": 4.9902903849, "shear_modulus_GPa": 12.1756034965, "a_lattice_A": 4.15251629981, "kappa_invA": 0.49130413573, "x_vac": 0.198201479923, "k_lat_eV_A2": 2.73787634635, "oracle_verified": true}, {"family": "evolved_halide", "sigma_mS_cm": 8.03330527342, "voltage_window_V": 4.93108400026, "shear_modulus_GPa": 7.91692852546, "a_lattice_A": 3.92818045898, "kappa_invA": 0.453016380712, "x_vac": 0.290979489495, "k_lat_eV_A2": 1.92644749501, "oracle_verified": true}, {"family": "evolved_halide", "sigma_mS_cm": 9.015432017, "voltage_window_V": 4.87123576002, "shear_modulus_GPa": 12.3965594213, "a_lattice_A": 4.09220452259, "kappa_invA": 0.546191169161, "x_vac": 0.0776637763471, "k_lat_eV_A2": 2.37789277454, "oracle_verified": true}, {"family": "evolved_halide", "sigma_mS_cm": 9.02455358498, "voltage_window_V": 4.84956468417, "shear_modulus_GPa": 10.2234165863, "a_lattice_A": 4.27078332117, "kappa_invA": 0.49044373777, "x_vac": 0.16407780775, "k_lat_eV_A2": 2.24928273486, "oracle_verified": true}, {"family": "evolved", "sigma_mS_cm": 9.14497340181, "voltage_window_V": 4.78818150985, "shear_modulus_GPa": 12.4266976637, "a_lattice_A": 4.1512192593, "kappa_invA": 0.678002557058, "x_vac": 0.232040179773, "k_lat_eV_A2": 3.16327386363, "oracle_verified": true}, {"family": "evolved_halide", "sigma_mS_cm": 9.25545620361, "voltage_window_V": 4.78804387622, "shear_modulus_GPa": 10.1871812502, "a_lattice_A": 4.33510260017, "kappa_invA": 0.526384831087, "x_vac": 0.172022370452, "k_lat_eV_A2": 2.33241249343, "oracle_verified": true}, {"family": "evolved_sulfide", "sigma_mS_cm": 10.9087110724, "voltage_window_V": 4.76945305641, "shear_modulus_GPa": 10.0332098371, "a_lattice_A": 3.99827893235, "kappa_invA": 0.636936590911, "x_vac": 0.272056045089, "k_lat_eV_A2": 2.58188003483, "oracle_verified": true}, {"family": "evolved_halide", "sigma_mS_cm": 11.4603402383, "voltage_window_V": 4.71477992225, "shear_modulus_GPa": 10.2777061435, "a_lattice_A": 4.20893526126, "kappa_invA": 0.58125207095, "x_vac": 0.102606143035, "k_lat_eV_A2": 2.12213273761, "oracle_verified": true}, {"family": "doped_halide", "sigma_mS_cm": 12.0644883989, "voltage_window_V": 4.714, "shear_modulus_GPa": 8.35926370221, "a_lattice_A": 3.95, "kappa_invA": 0.58, "x_vac": 0.16, "k_lat_eV_A2": 1.75, "oracle_verified": true}, {"family": "evolved_halide", "sigma_mS_cm": 14.4299080685, "voltage_window_V": 4.701325608, "shear_modulus_GPa": 7.99566634133, "a_lattice_A": 3.99405454207, "kappa_invA": 0.577407693923, "x_vac": 0.1935192107, "k_lat_eV_A2": 1.77468393384, "oracle_verified": true}, {"family": "evolved_sulfide", "sigma_mS_cm": 19.5711901029, "voltage_window_V": 4.6354266775, "shear_modulus_GPa": 9.19355011706, "a_lattice_A": 4.15732551734, "kappa_invA": 0.623225546753, "x_vac": 0.142863341882, "k_lat_eV_A2": 2.01164942914, "oracle_verified": true}, {"family": "evolved_sulfide", "sigma_mS_cm": 20.367621429, "voltage_window_V": 4.54462590945, "shear_modulus_GPa": 10.114875367, "a_lattice_A": 3.99703191067, "kappa_invA": 0.755905129193, "x_vac": 0.157654613634, "k_lat_eV_A2": 2.29214068707, "oracle_verified": true}, {"family": "evolved_sulfide", "sigma_mS_cm": 20.654694606, "voltage_window_V": 4.49249820903, "shear_modulus_GPa": 8.69258689475, "a_lattice_A": 4.05186167946, "kappa_invA": 0.750675898722, "x_vac": 0.211069262508, "k_lat_eV_A2": 2.15414223801, "oracle_verified": true}, {"family": "stiffened_sulfide", "sigma_mS_cm": 24.788024135, "voltage_window_V": 4.4805, "shear_modulus_GPa": 8.00794141739, "a_lattice_A": 4.1, "kappa_invA": 0.72, "x_vac": 0.2, "k_lat_eV_A2": 1.95, "oracle_verified": true}, {"family": "evolved_sulfide", "sigma_mS_cm": 25.4612104936, "voltage_window_V": 4.35941266718, "shear_modulus_GPa": 8.66721054579, "a_lattice_A": 3.84632280807, "kappa_invA": 0.8797199155, "x_vac": 0.203679980204, "k_lat_eV_A2": 2.13052060112, "oracle_verified": true}], "sampled_cloud": [{"sigma_mS_cm": 0.734590297323, "voltage_window_V": 5.194, "shear_modulus_GPa": 13.5340820825, "feasible": true}, {"sigma_mS_cm": 0.71017036635, "voltage_window_V": 5.194, "shear_modulus_GPa": 13.5340820825, "feasible": true}, {"sigma_mS_cm": 12.0644883989, "voltage_window_V": 4.714, "shear_modulus_GPa": 8.35926370221, "feasible": true}, {"sigma_mS_cm": 24.788024135, "voltage_window_V": 4.4805, "shear_modulus_GPa": 8.00794141739, "feasible": true}, {"sigma_mS_cm": 1.83123337497, "voltage_window_V": 5.0975, "shear_modulus_GPa": 12.8706120823, "feasible": true}, {"sigma_mS_cm": 31.5206586201, "voltage_window_V": 4.33539614765, "shear_modulus_GPa": 3.27191223778, "feasible": false}, {"sigma_mS_cm": 0.400904497157, "voltage_window_V": 5.28722340579, "shear_modulus_GPa": 16.0102312811, "feasible": true}, {"sigma_mS_cm": 12.8764244962, "voltage_window_V": 4.49597798937, "shear_modulus_GPa": 7.27254599747, "feasible": true}, {"sigma_mS_cm": 11.2636617252, "voltage_window_V": 4.41998945862, "shear_modulus_GPa": 4.12217784839, "feasible": false}, {"sigma_mS_cm": 4.77571728769, "voltage_window_V": 4.83768347866, "shear_modulus_GPa": 14.1847647429, "feasible": true}, {"sigma_mS_cm": 5.63055408119, "voltage_window_V": 4.37979960294, "shear_modulus_GPa": 3.50630976553, "feasible": false}, {"sigma_mS_cm": 21.1176068685, "voltage_window_V": 4.31564562305, "shear_modulus_GPa": 6.33584841507, "feasible": false}, {"sigma_mS_cm": 1.05436605498, "voltage_window_V": 5.22445192712, "shear_modulus_GPa": 12.1966029076, "feasible": true}, {"sigma_mS_cm": 1.98243260726, "voltage_window_V": 4.66757148551, "shear_modulus_GPa": 3.28212639817, "feasible": false}, {"sigma_mS_cm": 5.02742881146, "voltage_window_V": 4.32094875893, "shear_modulus_GPa": 9.89965002414, "feasible": true}, {"sigma_mS_cm": 3.28345523644, "voltage_window_V": 5.16223320332, "shear_modulus_GPa": 16.2407362418, "feasible": true}, {"sigma_mS_cm": 8.41212434177, "voltage_window_V": 4.34240548043, "shear_modulus_GPa": 6.51304523814, "feasible": false}, {"sigma_mS_cm": 21.8977174537, "voltage_window_V": 4.51722064237, "shear_modulus_GPa": 3.06263848836, "feasible": false}, {"sigma_mS_cm": 5.35861993139, "voltage_window_V": 4.64946303718, "shear_modulus_GPa": 3.86306008776, "feasible": false}, {"sigma_mS_cm": 3.37902459523, "voltage_window_V": 4.97425746118, "shear_modulus_GPa": 10.6515817611, "feasible": true}, {"sigma_mS_cm": 2.36791267428, "voltage_window_V": 5.2655371386, "shear_modulus_GPa": 16.7952770527, "feasible": true}, {"sigma_mS_cm": 19.2299176995, "voltage_window_V": 4.3803538195, "shear_modulus_GPa": 7.65270322505, "feasible": true}, {"sigma_mS_cm": 4.89133765723, "voltage_window_V": 4.26737285406, "shear_modulus_GPa": 4.39884381531, "feasible": false}, {"sigma_mS_cm": 5.43830300467, "voltage_window_V": 5.0790801931, "shear_modulus_GPa": 9.52647874273, "feasible": true}, {"sigma_mS_cm": 34.7823285256, "voltage_window_V": 4.09744171435, "shear_modulus_GPa": 5.18523608723, "feasible": false}, {"sigma_mS_cm": 17.6155794414, "voltage_window_V": 4.39394790611, "shear_modulus_GPa": 8.02522294916, "feasible": true}, {"sigma_mS_cm": 10.4885285278, "voltage_window_V": 4.71661370619, "shear_modulus_GPa": 13.0642911364, "feasible": true}, {"sigma_mS_cm": 9.14497340181, "voltage_window_V": 4.78818150985, "shear_modulus_GPa": 12.4266976637, "feasible": true}, {"sigma_mS_cm": 5.41558931501, "voltage_window_V": 4.94602101405, "shear_modulus_GPa": 7.25857829511, "feasible": true}, {"sigma_mS_cm": 6.5051172247, "voltage_window_V": 4.84856312398, "shear_modulus_GPa": 12.822313681, "feasible": true}, {"sigma_mS_cm": 4.76849571283, "voltage_window_V": 5.12762748109, "shear_modulus_GPa": 14.6556039064, "feasible": true}, {"sigma_mS_cm": 20.367621429, "voltage_window_V": 4.54462590945, "shear_modulus_GPa": 10.114875367, "feasible": true}, {"sigma_mS_cm": 26.6323753847, "voltage_window_V": 4.46161584885, "shear_modulus_GPa": 4.98602095386, "feasible": false}, {"sigma_mS_cm": 11.0662850888, "voltage_window_V": 4.69748648756, "shear_modulus_GPa": 6.94581967481, "feasible": true}, {"sigma_mS_cm": 12.0534520984, "voltage_window_V": 4.64595190236, "shear_modulus_GPa": 8.69862844056, "feasible": true}, {"sigma_mS_cm": 7.15072396653, "voltage_window_V": 4.92472940597, "shear_modulus_GPa": 9.05650781571, "feasible": true}, {"sigma_mS_cm": 2.70737113269, "voltage_window_V": 5.25623781897, "shear_modulus_GPa": 13.9938220186, "feasible": true}, {"sigma_mS_cm": 1.4385180742, "voltage_window_V": 5.30974249978, "shear_modulus_GPa": 13.2385450967, "feasible": true}, {"sigma_mS_cm": 11.5674953869, "voltage_window_V": 4.62278154151, "shear_modulus_GPa": 10.2212810293, "feasible": true}, {"sigma_mS_cm": 11.4158963629, "voltage_window_V": 4.43391979721, "shear_modulus_GPa": 8.14298630577, "feasible": true}, {"sigma_mS_cm": 5.82082101422, "voltage_window_V": 4.84276154068, "shear_modulus_GPa": 11.9907180229, "feasible": true}, {"sigma_mS_cm": 6.69928641811, "voltage_window_V": 4.82571167812, "shear_modulus_GPa": 15.3425924794, "feasible": true}, {"sigma_mS_cm": 6.88463464947, "voltage_window_V": 4.80649449341, "shear_modulus_GPa": 13.8853708009, "feasible": true}, {"sigma_mS_cm": 8.52647218728, "voltage_window_V": 4.81252244697, "shear_modulus_GPa": 8.66985277248, "feasible": true}, {"sigma_mS_cm": 0.356582763849, "voltage_window_V": 5.09865825523, "shear_modulus_GPa": 14.7162188592, "feasible": true}, {"sigma_mS_cm": 5.89956312322, "voltage_window_V": 4.89053507806, "shear_modulus_GPa": 9.58660278674, "feasible": true}, {"sigma_mS_cm": 23.1955836334, "voltage_window_V": 4.41972812517, "shear_modulus_GPa": 4.91277820643, "feasible": false}, {"sigma_mS_cm": 5.13014867105, "voltage_window_V": 4.80776827559, "shear_modulus_GPa": 14.6189157315, "feasible": true}, {"sigma_mS_cm": 0.520436342723, "voltage_window_V": 5.4560222427, "shear_modulus_GPa": 20.2849496359, "feasible": true}, {"sigma_mS_cm": 4.64316769799, "voltage_window_V": 5.11309678221, "shear_modulus_GPa": 9.66920569781, "feasible": true}, {"sigma_mS_cm": 7.22375367101, "voltage_window_V": 4.81959518806, "shear_modulus_GPa": 11.3025678722, "feasible": true}, {"sigma_mS_cm": 9.015432017, "voltage_window_V": 4.87123576002, "shear_modulus_GPa": 12.3965594213, "feasible": true}, {"sigma_mS_cm": 4.3410794661, "voltage_window_V": 4.93211218795, "shear_modulus_GPa": 10.4325191156, "feasible": true}, {"sigma_mS_cm": 1.09153521661, "voltage_window_V": 5.25394132988, "shear_modulus_GPa": 15.8932884545, "feasible": true}, {"sigma_mS_cm": 1.31917459454, "voltage_window_V": 5.39313061395, "shear_modulus_GPa": 17.7531759447, "feasible": true}, {"sigma_mS_cm": 4.78282443851, "voltage_window_V": 4.96788492024, "shear_modulus_GPa": 11.4511668017, "feasible": true}, {"sigma_mS_cm": 8.64719373232, "voltage_window_V": 4.86013091713, "shear_modulus_GPa": 13.3831196696, "feasible": true}, {"sigma_mS_cm": 2.65889162663, "voltage_window_V": 5.13447648869, "shear_modulus_GPa": 11.6542028806, "feasible": true}, {"sigma_mS_cm": 8.03330527342, "voltage_window_V": 4.93108400026, "shear_modulus_GPa": 7.91692852546, "feasible": true}, {"sigma_mS_cm": 3.2593221203, "voltage_window_V": 5.07730655675, "shear_modulus_GPa": 16.6399331992, "feasible": true}, {"sigma_mS_cm": 0.319083811495, "voltage_window_V": 5.44197888953, "shear_modulus_GPa": 16.7957166549, "feasible": true}, {"sigma_mS_cm": 11.4603402383, "voltage_window_V": 4.71477992225, "shear_modulus_GPa": 10.2777061435, "feasible": true}, {"sigma_mS_cm": 6.52422107397, "voltage_window_V": 4.89802124954, "shear_modulus_GPa": 16.5709237459, "feasible": true}, {"sigma_mS_cm": 3.77853216396, "voltage_window_V": 5.10155633688, "shear_modulus_GPa": 13.4991687694, "feasible": true}, {"sigma_mS_cm": 1.82052674029, "voltage_window_V": 5.43243473712, "shear_modulus_GPa": 18.1618605257, "feasible": true}, {"sigma_mS_cm": 2.266838098, "voltage_window_V": 4.9772012673, "shear_modulus_GPa": 10.3141651585, "feasible": true}, {"sigma_mS_cm": 10.6054342743, "voltage_window_V": 4.72581399289, "shear_modulus_GPa": 11.1003657367, "feasible": true}, {"sigma_mS_cm": 1.25549576666, "voltage_window_V": 5.29745782375, "shear_modulus_GPa": 14.0316374625, "feasible": true}, {"sigma_mS_cm": 3.51275341624, "voltage_window_V": 5.02931044731, "shear_modulus_GPa": 14.3905287326, "feasible": true}, {"sigma_mS_cm": 1.71571307719, "voltage_window_V": 5.08375651056, "shear_modulus_GPa": 15.1903995351, "feasible": true}, {"sigma_mS_cm": 4.76999712126, "voltage_window_V": 4.85840956061, "shear_modulus_GPa": 13.3108003908, "feasible": true}, {"sigma_mS_cm": 1.44697294749, "voltage_window_V": 5.23103578108, "shear_modulus_GPa": 18.5721123909, "feasible": true}, {"sigma_mS_cm": 12.6878795097, "voltage_window_V": 4.61680964029, "shear_modulus_GPa": 13.1159456222, "feasible": true}, {"sigma_mS_cm": 14.023979426, "voltage_window_V": 4.43485463418, "shear_modulus_GPa": 8.61144545312, "feasible": true}, {"sigma_mS_cm": 5.12290152017, "voltage_window_V": 5.02141385661, "shear_modulus_GPa": 10.4940955506, "feasible": true}, {"sigma_mS_cm": 0.915522426829, "voltage_window_V": 5.42864568598, "shear_modulus_GPa": 16.8410019735, "feasible": true}, {"sigma_mS_cm": 2.04765636647, "voltage_window_V": 5.15670448413, "shear_modulus_GPa": 9.24644525053, "feasible": true}, {"sigma_mS_cm": 1.75254167557, "voltage_window_V": 5.10461142625, "shear_modulus_GPa": 15.0611596565, "feasible": true}, {"sigma_mS_cm": 0.568420313941, "voltage_window_V": 5.26914312283, "shear_modulus_GPa": 14.9366016471, "feasible": true}, {"sigma_mS_cm": 4.79895269293, "voltage_window_V": 5.14583711598, "shear_modulus_GPa": 12.3948789086, "feasible": true}, {"sigma_mS_cm": 10.9087110724, "voltage_window_V": 4.76945305641, "shear_modulus_GPa": 10.0332098371, "feasible": true}, {"sigma_mS_cm": 3.64469093809, "voltage_window_V": 5.16306643744, "shear_modulus_GPa": 14.2002080482, "feasible": true}, {"sigma_mS_cm": 7.25147300709, "voltage_window_V": 4.84932087132, "shear_modulus_GPa": 7.02254773607, "feasible": true}, {"sigma_mS_cm": 0.634322794583, "voltage_window_V": 5.2855682446, "shear_modulus_GPa": 14.1047657887, "feasible": true}, {"sigma_mS_cm": 2.37052723399, "voltage_window_V": 5.04384037023, "shear_modulus_GPa": 13.316402454, "feasible": true}, {"sigma_mS_cm": 3.25513762857, "voltage_window_V": 5.00285368289, "shear_modulus_GPa": 14.8965024499, "feasible": true}, {"sigma_mS_cm": 5.39430289607, "voltage_window_V": 4.96263889544, "shear_modulus_GPa": 11.2795118238, "feasible": true}, {"sigma_mS_cm": 3.56341659502, "voltage_window_V": 5.0365651228, "shear_modulus_GPa": 8.92364775005, "feasible": true}, {"sigma_mS_cm": 7.37535546005, "voltage_window_V": 4.8938230951, "shear_modulus_GPa": 10.1017044232, "feasible": true}, {"sigma_mS_cm": 2.30487236917, "voltage_window_V": 5.36463890908, "shear_modulus_GPa": 15.2492936781, "feasible": true}, {"sigma_mS_cm": 8.86555629621, "voltage_window_V": 4.83900795167, "shear_modulus_GPa": 14.5309868403, "feasible": true}, {"sigma_mS_cm": 3.83700284536, "voltage_window_V": 5.18028878102, "shear_modulus_GPa": 11.9359935811, "feasible": true}, {"sigma_mS_cm": 2.36758526218, "voltage_window_V": 5.14559902817, "shear_modulus_GPa": 15.8068800777, "feasible": true}, {"sigma_mS_cm": 3.66420803975, "voltage_window_V": 5.02580586368, "shear_modulus_GPa": 14.7695561336, "feasible": true}, {"sigma_mS_cm": 2.502602441, "voltage_window_V": 5.17366775156, "shear_modulus_GPa": 10.5118958941, "feasible": true}, {"sigma_mS_cm": 6.99858714207, "voltage_window_V": 4.88082847003, "shear_modulus_GPa": 11.5929601829, "feasible": true}, {"sigma_mS_cm": 2.82454521429, "voltage_window_V": 5.27473978747, "shear_modulus_GPa": 13.9889397948, "feasible": true}, {"sigma_mS_cm": 8.04538629512, "voltage_window_V": 4.84690598993, "shear_modulus_GPa": 12.5872929667, "feasible": true}, {"sigma_mS_cm": 1.52573731765, "voltage_window_V": 5.09912480751, "shear_modulus_GPa": 13.0757939671, "feasible": true}, {"sigma_mS_cm": 6.43259253857, "voltage_window_V": 4.9690445514, "shear_modulus_GPa": 9.94721835837, "feasible": true}, {"sigma_mS_cm": 7.73500671866, "voltage_window_V": 4.82164031588, "shear_modulus_GPa": 12.3907861414, "feasible": true}, {"sigma_mS_cm": 14.7967482166, "voltage_window_V": 4.57355015784, "shear_modulus_GPa": 7.61199039442, "feasible": true}, {"sigma_mS_cm": 2.3326333758, "voltage_window_V": 5.26035724788, "shear_modulus_GPa": 14.0268132322, "feasible": true}, {"sigma_mS_cm": 9.81140966272, "voltage_window_V": 4.73845297535, "shear_modulus_GPa": 13.1337716589, "feasible": true}, {"sigma_mS_cm": 1.20102074, "voltage_window_V": 5.24577839186, "shear_modulus_GPa": 16.0549455069, "feasible": true}, {"sigma_mS_cm": 10.7953952678, "voltage_window_V": 4.73930751053, "shear_modulus_GPa": 10.9103658444, "feasible": true}, {"sigma_mS_cm": 4.22498323574, "voltage_window_V": 4.98760128884, "shear_modulus_GPa": 12.3815170482, "feasible": true}, {"sigma_mS_cm": 7.63612244264, "voltage_window_V": 4.84095006644, "shear_modulus_GPa": 10.0381211082, "feasible": true}, {"sigma_mS_cm": 2.97194769654, "voltage_window_V": 4.79159475427, "shear_modulus_GPa": 10.0351175816, "feasible": true}, {"sigma_mS_cm": 25.4612104936, "voltage_window_V": 4.35941266718, "shear_modulus_GPa": 8.66721054579, "feasible": true}, {"sigma_mS_cm": 13.580810567, "voltage_window_V": 4.68601278978, "shear_modulus_GPa": 8.15520563214, "feasible": true}, {"sigma_mS_cm": 3.28888043653, "voltage_window_V": 5.17414582511, "shear_modulus_GPa": 13.7031508992, "feasible": true}, {"sigma_mS_cm": 12.1324355437, "voltage_window_V": 4.57796996604, "shear_modulus_GPa": 9.61547640185, "feasible": true}, {"sigma_mS_cm": 3.28233455934, "voltage_window_V": 5.16588187275, "shear_modulus_GPa": 13.7207462038, "feasible": true}, {"sigma_mS_cm": 14.4299080685, "voltage_window_V": 4.701325608, "shear_modulus_GPa": 7.99566634133, "feasible": true}, {"sigma_mS_cm": 1.38164196585, "voltage_window_V": 5.28833113537, "shear_modulus_GPa": 16.722920213, "feasible": true}, {"sigma_mS_cm": 8.69627849279, "voltage_window_V": 4.844874538, "shear_modulus_GPa": 10.9295673324, "feasible": true}, {"sigma_mS_cm": 10.6367189628, "voltage_window_V": 4.62680719716, "shear_modulus_GPa": 11.4180784908, "feasible": true}, {"sigma_mS_cm": 2.94284551554, "voltage_window_V": 5.07344761274, "shear_modulus_GPa": 9.13561735472, "feasible": true}, {"sigma_mS_cm": 9.02455358498, "voltage_window_V": 4.84956468417, "shear_modulus_GPa": 10.2234165863, "feasible": true}, {"sigma_mS_cm": 6.48103692452, "voltage_window_V": 4.9314003279, "shear_modulus_GPa": 11.4426734541, "feasible": true}, {"sigma_mS_cm": 2.62529562865, "voltage_window_V": 5.26690487116, "shear_modulus_GPa": 16.2448095501, "feasible": true}, {"sigma_mS_cm": 19.5711901029, "voltage_window_V": 4.6354266775, "shear_modulus_GPa": 9.19355011706, "feasible": true}, {"sigma_mS_cm": 9.7526005933, "voltage_window_V": 4.75343446561, "shear_modulus_GPa": 12.4367116814, "feasible": true}, {"sigma_mS_cm": 5.66781803566, "voltage_window_V": 4.928983569, "shear_modulus_GPa": 12.2057610345, "feasible": true}, {"sigma_mS_cm": 4.54286299852, "voltage_window_V": 4.95305199291, "shear_modulus_GPa": 10.2975711823, "feasible": true}, {"sigma_mS_cm": 1.56147563317, "voltage_window_V": 4.9223339761, "shear_modulus_GPa": 14.5381039922, "feasible": true}, {"sigma_mS_cm": 3.47976594414, "voltage_window_V": 5.01059074473, "shear_modulus_GPa": 10.0092937749, "feasible": true}, {"sigma_mS_cm": 1.6485163008, "voltage_window_V": 5.23734698064, "shear_modulus_GPa": 13.6249383635, "feasible": true}, {"sigma_mS_cm": 1.40478346512, "voltage_window_V": 5.09075599694, "shear_modulus_GPa": 12.7235769122, "feasible": true}, {"sigma_mS_cm": 6.61606735371, "voltage_window_V": 4.84148735278, "shear_modulus_GPa": 9.95897372769, "feasible": true}, {"sigma_mS_cm": 1.57552554803, "voltage_window_V": 5.3885930304, "shear_modulus_GPa": 16.8415747522, "feasible": true}, {"sigma_mS_cm": 11.8357650661, "voltage_window_V": 4.7008037218, "shear_modulus_GPa": 9.08178718879, "feasible": true}, {"sigma_mS_cm": 5.18710919441, "voltage_window_V": 4.94860245619, "shear_modulus_GPa": 9.75584279107, "feasible": true}, {"sigma_mS_cm": 5.19414860347, "voltage_window_V": 4.98429836671, "shear_modulus_GPa": 14.274952357, "feasible": true}, {"sigma_mS_cm": 3.35280146499, "voltage_window_V": 5.18820345004, "shear_modulus_GPa": 10.8037750012, "feasible": true}, {"sigma_mS_cm": 8.99187758765, "voltage_window_V": 4.80101320665, "shear_modulus_GPa": 10.6980770561, "feasible": true}, {"sigma_mS_cm": 7.9004310553, "voltage_window_V": 4.77587826786, "shear_modulus_GPa": 9.70593452096, "feasible": true}, {"sigma_mS_cm": 2.64676464513, "voltage_window_V": 5.25152490489, "shear_modulus_GPa": 16.9240168566, "feasible": true}, {"sigma_mS_cm": 14.2427970413, "voltage_window_V": 4.42352449624, "shear_modulus_GPa": 8.33520805017, "feasible": true}, {"sigma_mS_cm": 7.14902703073, "voltage_window_V": 4.94872661852, "shear_modulus_GPa": 8.60696256453, "feasible": true}, {"sigma_mS_cm": 11.6882455879, "voltage_window_V": 4.42576165338, "shear_modulus_GPa": 8.1527284718, "feasible": true}, {"sigma_mS_cm": 5.08162385751, "voltage_window_V": 4.97042403097, "shear_modulus_GPa": 12.6512710876, "feasible": true}, {"sigma_mS_cm": 12.4171078106, "voltage_window_V": 4.51412727744, "shear_modulus_GPa": 11.3885971403, "feasible": true}, {"sigma_mS_cm": 10.5714082487, "voltage_window_V": 4.4860599003, "shear_modulus_GPa": 8.57078994079, "feasible": true}, {"sigma_mS_cm": 3.88229687144, "voltage_window_V": 4.89645628642, "shear_modulus_GPa": 8.6596703139, "feasible": true}, {"sigma_mS_cm": 8.02979274564, "voltage_window_V": 4.84615386054, "shear_modulus_GPa": 10.6480653701, "feasible": true}, {"sigma_mS_cm": 8.88705589829, "voltage_window_V": 4.76835896243, "shear_modulus_GPa": 10.3551983023, "feasible": true}, {"sigma_mS_cm": 4.88900021483, "voltage_window_V": 4.93555490247, "shear_modulus_GPa": 10.0852626779, "feasible": true}, {"sigma_mS_cm": 6.03094787477, "voltage_window_V": 5.03648695027, "shear_modulus_GPa": 13.1366727697, "feasible": true}, {"sigma_mS_cm": 5.89376084258, "voltage_window_V": 4.89363439451, "shear_modulus_GPa": 8.74538519935, "feasible": true}, {"sigma_mS_cm": 3.39085497786, "voltage_window_V": 5.15391086229, "shear_modulus_GPa": 12.7798476346, "feasible": true}, {"sigma_mS_cm": 9.25545620361, "voltage_window_V": 4.78804387622, "shear_modulus_GPa": 10.1871812502, "feasible": true}, {"sigma_mS_cm": 5.99634660011, "voltage_window_V": 4.86360842607, "shear_modulus_GPa": 10.1185201601, "feasible": true}, {"sigma_mS_cm": 6.96073442327, "voltage_window_V": 4.69872746191, "shear_modulus_GPa": 10.4709346636, "feasible": true}, {"sigma_mS_cm": 3.74131170647, "voltage_window_V": 5.10836483658, "shear_modulus_GPa": 10.3795915236, "feasible": true}, {"sigma_mS_cm": 3.05196638714, "voltage_window_V": 5.09914815992, "shear_modulus_GPa": 14.7995523978, "feasible": true}, {"sigma_mS_cm": 16.8511242043, "voltage_window_V": 4.53993660878, "shear_modulus_GPa": 7.63530080564, "feasible": true}, {"sigma_mS_cm": 5.93256710042, "voltage_window_V": 4.92773061561, "shear_modulus_GPa": 13.4957333898, "feasible": true}, {"sigma_mS_cm": 5.65295936089, "voltage_window_V": 5.02885437404, "shear_modulus_GPa": 11.8889686961, "feasible": true}, {"sigma_mS_cm": 12.8218845444, "voltage_window_V": 4.57102110745, "shear_modulus_GPa": 7.15204858357, "feasible": true}, {"sigma_mS_cm": 2.55586675799, "voltage_window_V": 5.20518751172, "shear_modulus_GPa": 14.3630454861, "feasible": true}, {"sigma_mS_cm": 3.51417147792, "voltage_window_V": 5.23499377382, "shear_modulus_GPa": 12.4952935285, "feasible": true}, {"sigma_mS_cm": 20.654694606, "voltage_window_V": 4.49249820903, "shear_modulus_GPa": 8.69258689475, "feasible": true}, {"sigma_mS_cm": 5.24590133187, "voltage_window_V": 5.06572495763, "shear_modulus_GPa": 14.8469791199, "feasible": true}, {"sigma_mS_cm": 2.22519197781, "voltage_window_V": 5.007547993, "shear_modulus_GPa": 10.5416527738, "feasible": true}, {"sigma_mS_cm": 3.13223841521, "voltage_window_V": 5.09590393317, "shear_modulus_GPa": 9.67047329334, "feasible": true}, {"sigma_mS_cm": 1.94931623991, "voltage_window_V": 5.10108761308, "shear_modulus_GPa": 13.076543321, "feasible": true}, {"sigma_mS_cm": 2.8985785527, "voltage_window_V": 5.1612950276, "shear_modulus_GPa": 12.0025192077, "feasible": true}, {"sigma_mS_cm": 12.0733047891, "voltage_window_V": 4.67452148907, "shear_modulus_GPa": 8.53569003886, "feasible": true}, {"sigma_mS_cm": 6.40115404385, "voltage_window_V": 5.01664651079, "shear_modulus_GPa": 10.6346628501, "feasible": true}, {"sigma_mS_cm": 2.30179796227, "voltage_window_V": 5.22715348429, "shear_modulus_GPa": 12.5504082709, "feasible": true}, {"sigma_mS_cm": 3.74662731793, "voltage_window_V": 5.1697145357, "shear_modulus_GPa": 11.5894676148, "feasible": true}, {"sigma_mS_cm": 7.52782182752, "voltage_window_V": 4.9902903849, "shear_modulus_GPa": 12.1756034965, "feasible": true}, {"sigma_mS_cm": 2.81552918405, "voltage_window_V": 5.1623852836, "shear_modulus_GPa": 11.6278311661, "feasible": true}, {"sigma_mS_cm": 2.63265343614, "voltage_window_V": 5.10019222519, "shear_modulus_GPa": 13.7184007339, "feasible": true}, {"sigma_mS_cm": 21.9918088183, "voltage_window_V": 4.43803019906, "shear_modulus_GPa": 10.1532918781, "feasible": true}, {"sigma_mS_cm": 5.08351861123, "voltage_window_V": 4.82177376495, "shear_modulus_GPa": 9.57499234974, "feasible": true}, {"sigma_mS_cm": 7.84534927354, "voltage_window_V": 4.93076258881, "shear_modulus_GPa": 8.6001656791, "feasible": true}, {"sigma_mS_cm": 5.21967255024, "voltage_window_V": 4.91850665726, "shear_modulus_GPa": 11.476843245, "feasible": true}, {"sigma_mS_cm": 8.02582077576, "voltage_window_V": 4.89093284826, "shear_modulus_GPa": 11.9697175388, "feasible": true}, {"sigma_mS_cm": 0.712902452949, "voltage_window_V": 5.50955151688, "shear_modulus_GPa": 19.6869215094, "feasible": true}, {"sigma_mS_cm": 7.67590047095, "voltage_window_V": 4.89349756545, "shear_modulus_GPa": 12.6551190316, "feasible": true}, {"sigma_mS_cm": 8.75229890177, "voltage_window_V": 4.71964146987, "shear_modulus_GPa": 10.7130939501, "feasible": true}, {"sigma_mS_cm": 13.8917011185, "voltage_window_V": 4.63711879256, "shear_modulus_GPa": 10.2231472843, "feasible": true}, {"sigma_mS_cm": 4.61479259767, "voltage_window_V": 4.95967640861, "shear_modulus_GPa": 12.768679845, "feasible": true}, {"sigma_mS_cm": 11.5225012402, "voltage_window_V": 4.58313517448, "shear_modulus_GPa": 10.2554893257, "feasible": true}, {"sigma_mS_cm": 0.835448986033, "voltage_window_V": 5.42545643307, "shear_modulus_GPa": 15.1466574769, "feasible": true}, {"sigma_mS_cm": 5.22669914746, "voltage_window_V": 4.99651201195, "shear_modulus_GPa": 11.9425047386, "feasible": true}, {"sigma_mS_cm": 3.01447751024, "voltage_window_V": 5.06985961123, "shear_modulus_GPa": 10.16335829, "feasible": true}, {"sigma_mS_cm": 12.2551042421, "voltage_window_V": 4.69788086207, "shear_modulus_GPa": 9.9680928099, "feasible": true}, {"sigma_mS_cm": 7.64910115604, "voltage_window_V": 4.75032080061, "shear_modulus_GPa": 7.18935928656, "feasible": true}, {"sigma_mS_cm": 3.21142791954, "voltage_window_V": 5.27760482728, "shear_modulus_GPa": 13.6859794514, "feasible": true}, {"sigma_mS_cm": 2.24659505939, "voltage_window_V": 5.16630440205, "shear_modulus_GPa": 12.6743368648, "feasible": true}, {"sigma_mS_cm": 7.64438401728, "voltage_window_V": 4.80865017897, "shear_modulus_GPa": 12.8104626065, "feasible": true}, {"sigma_mS_cm": 1.6066299251, "voltage_window_V": 5.30991431913, "shear_modulus_GPa": 14.9543136665, "feasible": true}, {"sigma_mS_cm": 4.33058630985, "voltage_window_V": 4.95957300229, "shear_modulus_GPa": 11.3121509298, "feasible": true}]}};
+
+(function renderMSD() {
+  const svg = document.getElementById("msd-svg");
+  const info = document.getElementById("msd-info");
+  const base = DATA.battery_optimization.baseline;
+  const best = DATA.battery_optimization.best_conductivity;
+  const W = 540, H = 310, padL = 56, padR = 20, padT = 22, padB = 42;
+  const pw = W - padL - padR, ph = H - padT - padB;
+
+  const maxT = Math.max(...base.msd_time_ps, ...best.msd_time_ps, 0.1);
+  const maxM = Math.max(...base.msd_A2, ...best.msd_A2, 1.0) * 1.1;
+  const sx = t => padL + (t / maxT) * pw;
+  const sy = m => padT + ph - (m / maxM) * ph;
+
+  let out = [];
+  for (let i = 0; i <= 4; i++) {
+    const yv = (maxM * i) / 4;
+    const y = sy(yv).toFixed(1);
+    out.push(`<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#1c2838" stroke-width="1"/>`);
+    out.push(`<text x="${padL - 8}" y="${(Number(y) + 4).toFixed(1)}" fill="#8b9bb0" font-size="10" text-anchor="end">${yv.toFixed(1)}</text>`);
+  }
+  out.push(`<line x1="${padL}" y1="${padT + ph}" x2="${W - padR}" y2="${padT + ph}" stroke="#334155" stroke-width="1.2"/>`);
+  out.push(`<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + ph}" stroke="#334155" stroke-width="1.2"/>`);
+  out.push(`<text x="${padL + pw / 2}" y="${H - 10}" fill="#8b9bb0" font-size="11" text-anchor="middle">MD Time (ps)</text>`);
+  out.push(`<text x="15" y="${padT + ph / 2}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${padT + ph / 2})">Li+ MSD (A^2)</text>`);
+
+  function addSeries(series, color, key) {
+    const pts = series.msd_time_ps.map((t, i) => `${sx(t).toFixed(1)},${sy(series.msd_A2[i]).toFixed(1)}`).join(" ");
+    out.push(`<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.4"/>`);
+    series.msd_time_ps.forEach((t, i) => {
+      const m = series.msd_A2[i];
+      out.push(`<circle class="msd-pt" data-series="${key}" data-idx="${i}" cx="${sx(t).toFixed(1)}" cy="${sy(m).toFixed(1)}" r="3.6" fill="${color}" stroke="#0b1017" stroke-width="1" style="cursor:pointer"/>`);
+    });
+  }
+  addSeries(base, "#fbbf24", "base");
+  addSeries(best, "#34d399", "best");
+
+  out.push(`<rect x="${padL + 10}" y="${padT + 6}" width="10" height="3" fill="#34d399"/>`);
+  out.push(`<text x="${padL + 26}" y="${padT + 11}" fill="#e6edf3" font-size="10">Evolved (${best.sigma_mS_cm.toFixed(2)} mS/cm)</text>`);
+  out.push(`<rect x="${padL + 10}" y="${padT + 22}" width="10" height="3" fill="#fbbf24"/>`);
+  out.push(`<text x="${padL + 26}" y="${padT + 27}" fill="#e6edf3" font-size="10">Baseline (${base.sigma_mS_cm.toFixed(2)} mS/cm)</text>`);
+  svg.innerHTML = out.join("");
+
+  svg.querySelectorAll(".msd-pt").forEach(el => {
+    el.addEventListener("mouseenter", () => {
+      const s = el.dataset.series === "best" ? best : base;
+      const lbl = el.dataset.series === "best" ? "Evolved Superionic" : "Baseline Garnet";
+      const i = Number(el.dataset.idx);
+      info.innerHTML = `<strong>${lbl}</strong> &bull; t = ${s.msd_time_ps[i].toFixed(3)} ps &bull; MSD = ${s.msd_A2[i].toFixed(3)} &Aring;&sup2; &bull; &sigma;(300K) = ${s.sigma_mS_cm.toFixed(2)} mS/cm`;
+    });
+  });
+})();
+
+(function renderPareto() {
+  const svg = document.getElementById("pareto-svg");
+  const info = document.getElementById("pareto-info");
+  const batt = DATA.battery_optimization;
+  const cloud = batt.sampled_cloud;
+  const front = batt.pareto_frontier;
+  const base = batt.baseline;
+
+  const W = 540, H = 310, padL = 56, padR = 20, padT = 22, padB = 42;
+  const pw = W - padL - padR, ph = H - padT - padB;
+
+  const maxSig = Math.max(...cloud.map(p => p.sigma_mS_cm), 1.0) * 1.08;
+  const minV = 3.6, maxV = 5.65;
+  const sx = s => padL + (s / maxSig) * pw;
+  const sy = v => padT + ph - ((v - minV) / (maxV - minV)) * ph;
+
+  let out = [];
+  for (let v = 3.8; v <= 5.61; v += 0.4) {
+    const y = sy(v).toFixed(1);
+    out.push(`<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#1c2838" stroke-width="1"/>`);
+    out.push(`<text x="${padL - 8}" y="${(Number(y) + 4).toFixed(1)}" fill="#8b9bb0" font-size="10" text-anchor="end">${v.toFixed(1)}V</text>`);
+  }
+  const yFloor = sy(4.3).toFixed(1);
+  out.push(`<line x1="${padL}" y1="${yFloor}" x2="${W - padR}" y2="${yFloor}" stroke="#f87171" stroke-dasharray="4,3" stroke-width="1.3"/>`);
+  out.push(`<text x="${W - padR - 4}" y="${(Number(yFloor) - 5).toFixed(1)}" fill="#f87171" font-size="10" text-anchor="end">4.3 V Stability Floor</text>`);
+  out.push(`<line x1="${padL}" y1="${padT + ph}" x2="${W - padR}" y2="${padT + ph}" stroke="#334155" stroke-width="1.2"/>`);
+  out.push(`<line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + ph}" stroke="#334155" stroke-width="1.2"/>`);
+  out.push(`<text x="${padL + pw / 2}" y="${H - 10}" fill="#8b9bb0" font-size="11" text-anchor="middle">Ionic Conductivity sigma (mS/cm at 300 K)</text>`);
+  out.push(`<text x="15" y="${padT + ph / 2}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${padT + ph / 2})">Voltage Window (V)</text>`);
+
+  cloud.forEach(p => {
+    if (p.voltage_window_V < minV) return;
+    out.push(`<circle cx="${sx(p.sigma_mS_cm).toFixed(1)}" cy="${sy(p.voltage_window_V).toFixed(1)}" r="2.3" fill="${p.feasible ? "#38bdf8" : "#f87171"}" opacity="${p.feasible ? 0.35 : 0.25}"/>`);
+  });
+
+  const fPts = front.map(p => `${sx(p.sigma_mS_cm).toFixed(1)},${sy(p.voltage_window_V).toFixed(1)}`).join(" ");
+  out.push(`<polyline points="${fPts}" fill="none" stroke="#34d399" stroke-width="2.2"/>`);
+  out.push(`<circle id="pareto-base" cx="${sx(base.sigma_mS_cm).toFixed(1)}" cy="${sy(base.voltage_window_V).toFixed(1)}" r="5.5" fill="#fbbf24" stroke="#0b1017" stroke-width="1.5" style="cursor:pointer"/>`);
+
+  front.forEach((p, idx) => {
+    out.push(`<circle class="pareto-pt" data-idx="${idx}" cx="${sx(p.sigma_mS_cm).toFixed(1)}" cy="${sy(p.voltage_window_V).toFixed(1)}" r="4.5" fill="#34d399" stroke="#0b1017" stroke-width="1.2" style="cursor:pointer"/>`);
+  });
+  svg.innerHTML = out.join("");
+
+  const bMark = document.getElementById("pareto-base");
+  if (bMark) {
+    bMark.addEventListener("mouseenter", () => {
+      info.innerHTML = `<strong>Baseline Garnet</strong> &bull; &sigma; = ${base.sigma_mS_cm.toFixed(3)} mS/cm &bull; V = ${base.voltage_window_V.toFixed(3)} V &bull; G = ${base.shear_modulus_GPa.toFixed(2)} GPa`;
+    });
+  }
+  svg.querySelectorAll(".pareto-pt").forEach(el => {
+    const show = () => {
+      const idx = Number(el.dataset.idx);
+      const p = front[idx];
+      info.innerHTML = `<strong>Pareto #${idx + 1} (${p.family})</strong> &bull; &sigma; = ${p.sigma_mS_cm.toFixed(3)} mS/cm &bull; V = ${p.voltage_window_V.toFixed(3)} V &bull; G = ${p.shear_modulus_GPa.toFixed(2)} GPa &bull; a = ${p.a_lattice_A.toFixed(2)} &Aring;, &kappa; = ${p.kappa_invA.toFixed(2)}, x_vac = ${p.x_vac.toFixed(2)}, k_lat = ${p.k_lat_eV_A2.toFixed(2)}`;
+    };
+    el.addEventListener("mouseenter", show);
+    el.addEventListener("click", show);
+  });
+})();
+</script>
+</body>
+</html>

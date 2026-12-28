@@ -1,0 +1,12 @@
+build/
+*.o
+*.a
+*.so
+*.out
+test_oracle
+bench_mat
+test_oracle_san
+bench_mat_san
+__pycache__/
+*.pyc
+.DS_Store
