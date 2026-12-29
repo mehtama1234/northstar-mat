@@ -5,50 +5,95 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 echo "=================================================================="
-echo " NorthStar-Mat v1.0.0 — 4-Gate Hardware Verification Pipeline"
+echo " NorthStar-Mat v2.0.0 — 4-Gate Hardware Verification Pipeline"
 echo "=================================================================="
 
 echo ""
-echo "[Gate 1/4] Verifying Frozen FP64 Atomistic Physics Oracle SHA-256..."
+echo "[Gate 1/4] Verifying Frozen v1 & v2 FP64 Physics Oracles (SHA-256)..."
 sha256sum -c ORACLE.sha256
+sha256sum -c ORACLE_V2.sha256
 
 echo ""
-echo "[Gate 2/4] Strict C++20 Build (-Wall -Wextra -Werror) & 16 Oracle Adversarial Tests..."
+echo "[Gate 2/4] Strict C++20 Build (-Wall -Wextra -Werror) & 34 Oracle Adversarial Tests (v1 + v2)..."
 mkdir -p build
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_oracle.cpp -o build/test_oracle
+g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_v2_oracle.cpp -o build/test_v2_oracle
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_mat.cpp -o build/bench_mat
+g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_mat_v2.cpp -o build/bench_mat_v2
 ./build/test_oracle
+./build/test_v2_oracle
 
 echo ""
-echo "[Gate 3/4] Full Silicon Benchmark + JSON Audit + Zero-CDN Dashboard..."
+echo "[Gate 3/4] Full Silicon Benchmarks (v1 + v2) + JSON Audits + Zero-CDN Dashboard..."
 ./build/bench_mat
+OMP_WAIT_POLICY=ACTIVE ./build/bench_mat_v2
+
 python3 - <<'PY'
-import json, pathlib, sys
-data = json.loads(pathlib.Path("results/mat_v1_results.json").read_text())
-assert data["measured_on_silicon"] is True, "measured_on_silicon must be true"
-assert data["gpu_measured"] is False, "gpu_measured must be false"
-assert data["all_gates_verified"] is True, "all_gates_verified must be true"
-md = data["md_benchmarks"]
-assert len(md) == 3 and [r["N"] for r in md] == [512, 2048, 8192], "Expected N=512, 2048, 8192"
+import json, pathlib
+
+# Audit v1 results
+d1 = json.loads(pathlib.Path("results/mat_v1_results.json").read_text())
+assert d1["measured_on_silicon"] is True, "v1 measured_on_silicon must be true"
+assert d1["gpu_measured"] is False, "v1 gpu_measured must be false"
+assert d1["all_gates_verified"] is True, "v1 all_gates_verified must be true"
+md = d1["md_benchmarks"]
+assert len(md) == 3 and [r["N"] for r in md] == [512, 2048, 8192], "Expected v1 N=512, 2048, 8192"
 for r in md:
     assert r["verified"] is True, f"MD N={r['N']} not verified"
-    assert r["v2_force_linf_err"] < 1e-11, f"Force err too high for N={r['N']}"
-    assert r["v2_energy_rel_err"] < 1e-12, f"Energy err too high for N={r['N']}"
-    assert r["v2_newton3_linf"] < 1e-11, f"Newton 3rd law violation for N={r['N']}"
-    assert r["nve_rel_energy_drift"] < 1e-4, f"NVE energy drift too high for N={r['N']}"
-    assert r["nve_momentum_linf"] < 1e-11, f"NVE momentum drift too high for N={r['N']}"
-assert md[-1]["speedup_nve_v2_vs_v0"] >= 20.0, f"Peak speedup {md[-1]['speedup_nve_v2_vs_v0']}x < 20x"
-batt = data["battery_optimization"]
-assert batt["conductivity_gain_x"] > 2.0, "Conductivity gain too small"
-assert len(batt["pareto_frontier"]) >= 5, "Too few Pareto points"
+    assert r["v2_force_linf_err"] < 1e-11
+    assert r["v2_energy_rel_err"] < 1e-12
+    assert r["v2_newton3_linf"] < 1e-11
+    assert r["nve_rel_energy_drift"] < 1e-4
+    assert r["nve_momentum_linf"] < 1e-11
+assert md[-1]["speedup_nve_v2_vs_v0"] >= 20.0, f"v1 peak speedup {md[-1]['speedup_nve_v2_vs_v0']}x < 20x"
+batt = d1["battery_optimization"]
+assert batt["conductivity_gain_x"] > 2.0
+assert len(batt["pareto_frontier"]) >= 5
 for pt in batt["pareto_frontier"]:
     assert pt["oracle_verified"] is True
     assert pt["voltage_window_V"] >= 4.3
     assert pt["shear_modulus_GPa"] >= 6.8
-print(f"JSON Audit PASS: N=8192 speedup={md[-1]['speedup_nve_v2_vs_v0']:.1f}x, "
-      f"force_err={md[-1]['v2_force_linf_err']:.2e}, "
-      f"conductivity_gain={batt['conductivity_gain_x']:.2f}x, "
-      f"pareto_pts={len(batt['pareto_frontier'])}")
+
+# Audit v2 results
+d2 = json.loads(pathlib.Path("results/mat_v2_results.json").read_text())
+assert d2["measured_on_silicon"] is True, "v2 measured_on_silicon must be true"
+assert d2["gpu_measured"] is False, "v2 gpu_measured must be false"
+assert d2["all_gates_verified"] is True, "v2 all_gates_verified must be true"
+mlip = d2["mlip_benchmarks"]
+assert len(mlip) == 3 and [r["N"] for r in mlip] == [512, 2048, 4096], "Expected v2 MLIP N=512, 2048, 4096"
+for r in mlip:
+    assert r["verified"] is True, f"MLIP N={r['N']} not verified"
+    assert r["force_linf_err"] < 1e-11
+    assert r["energy_rel_err"] < 1e-12
+    assert r["newton3_linf"] < 1e-11
+    assert r["virial_pressure_err"] < 1e-10
+assert mlip[0]["fd_grad_err"] < 1e-6, "MLIP FD gradient check failed"
+assert mlip[-1]["speedup_x"] >= 25.0, f"v4 MLIP N=4096 speedup {mlip[-1]['speedup_x']}x < 25x"
+
+arr = d2["nvt_arrhenius"]
+assert arr["oracle_verified"] is True
+assert arr["max_temp_rel_err"] < 0.08
+assert arr["r2"] >= 0.90
+assert arr["Ea_eV"] > 0.0 and arr["D0_cm2_s"] > 0.0
+assert len(arr["temperatures"]) == 3
+
+dock = d2["docking_admet"]
+assert dock["receptor_atoms"] == 256
+assert dock["num_candidates"] == 2048
+assert dock["speedup_x"] >= 8.0, f"v6 docking speedup {dock['speedup_x']}x < 8x"
+assert dock["max_deltaG_err_kcal"] < 1e-12
+assert dock["all_pareto_verified"] is True
+assert len(dock["pareto_frontier"]) >= 5
+for pt in dock["pareto_frontier"]:
+    assert pt["oracle_verified"] is True
+    assert pt["clashes"] == 0
+    assert pt["MW"] <= 500.0 and pt["LogP"] <= 5.0 and pt["HBD"] <= 5 and pt["HBA"] <= 10 and pt["TPSA"] <= 140.0
+
+print(f"JSON Audit PASS (v1 + v2):")
+print(f"  v1 MD N=8192 speedup={md[-1]['speedup_nve_v2_vs_v0']:.1f}x, battery_gain={batt['conductivity_gain_x']:.2f}x")
+print(f"  v2 MLIP N=4096 speedup={mlip[-1]['speedup_x']:.1f}x, ||dF||_inf={mlip[-1]['force_linf_err']:.2e}")
+print(f"  v2 NVT Arrhenius Ea={arr['Ea_eV']:.4f} eV, R^2={arr['r2']:.4f}, max_dT={arr['max_temp_rel_err']*100:.2f}%")
+print(f"  v2 Docking speedup={dock['speedup_x']:.2f}x, max_dG_err={dock['max_deltaG_err_kcal']:.2e}, pareto={len(dock['pareto_frontier'])} hits")
 PY
 
 python3 scripts/build_site.py
@@ -59,15 +104,22 @@ fi
 echo "Zero-CDN check PASS (0 external HTTP/HTTPS links in site/index.html)."
 
 echo ""
-echo "[Gate 4/4] AddressSanitizer + UndefinedBehaviorSanitizer Audit..."
+echo "[Gate 4/4] AddressSanitizer + UndefinedBehaviorSanitizer Audit (v1 + v2)..."
 g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fopenmp \
     -Wall -Wextra -Werror tests/test_oracle.cpp -o build/test_oracle_san
 g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fopenmp \
+    -Wall -Wextra -Werror tests/test_v2_oracle.cpp -o build/test_v2_oracle_san
+g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fopenmp \
     -Wall -Wextra -Werror bench/bench_mat.cpp -o build/bench_mat_san
+g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fopenmp \
+    -Wall -Wextra -Werror bench/bench_mat_v2.cpp -o build/bench_mat_v2_san
+
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/test_oracle_san
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/test_v2_oracle_san
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/bench_mat_san --smoke
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/bench_mat_v2_san --smoke
 
 echo ""
 echo "=================================================================="
-echo " ALL 4 GATES PASSED WITH ZERO ERRORS AND ZERO WARNINGS!"
+echo " ALL 4 GATES (v1 + v2) PASSED WITH ZERO ERRORS AND ZERO WARNINGS!"
 echo "=================================================================="
