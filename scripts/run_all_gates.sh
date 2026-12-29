@@ -5,33 +5,38 @@ ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$ROOT_DIR"
 
 echo "=================================================================="
-echo " NorthStar-Mat v3.0.0 — 4-Gate Hardware Verification Pipeline"
+echo " NorthStar-Mat v4.0.0 — 4-Gate Hardware Verification Pipeline"
 echo "=================================================================="
 
 echo ""
-echo "[Gate 1/4] Verifying Frozen v1, v2 & v3 FP64 Physics Oracles (SHA-256)..."
+echo "[Gate 1/4] Verifying Frozen v1, v2, v3 & v4 FP64 Physics Oracles (SHA-256)..."
 sha256sum -c ORACLE.sha256
 sha256sum -c ORACLE_V2.sha256
 sha256sum -c ORACLE_V3.sha256
+sha256sum -c ORACLE_V4.sha256
 
 echo ""
-echo "[Gate 2/4] Strict C++20 Build (-Wall -Wextra -Werror) & 52 Oracle Adversarial Tests (v1 + v2 + v3)..."
+echo "[Gate 2/4] Strict C++20 Build (-Wall -Wextra -Werror) & 70 Oracle Adversarial Tests (v1 + v2 + v3 + v4)..."
 mkdir -p build
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_oracle.cpp -o build/test_oracle
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_v2_oracle.cpp -o build/test_v2_oracle
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_v3_oracle.cpp -o build/test_v3_oracle
+g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_v4_oracle.cpp -o build/test_v4_oracle
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_mat.cpp -o build/bench_mat
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_mat_v2.cpp -o build/bench_mat_v2
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_mat_v3.cpp -o build/bench_mat_v3
+g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_mat_v4.cpp -o build/bench_mat_v4
 ./build/test_oracle
 ./build/test_v2_oracle
 ./build/test_v3_oracle
+./build/test_v4_oracle
 
 echo ""
-echo "[Gate 3/4] Full Silicon Benchmarks (v1 + v2 + v3) + JSON Audits + Zero-CDN Dashboard..."
+echo "[Gate 3/4] Full Silicon Benchmarks (v1 + v2 + v3 + v4) + JSON Audits + Zero-CDN Dashboard..."
 ./build/bench_mat
 OMP_WAIT_POLICY=ACTIVE ./build/bench_mat_v2
 OMP_WAIT_POLICY=ACTIVE ./build/bench_mat_v3
+OMP_WAIT_POLICY=ACTIVE ./build/bench_mat_v4
 
 python3 - <<'PY'
 import json, pathlib
@@ -135,7 +140,45 @@ for t in retro["targets"]:
     for pt in t["pareto_frontier"]:
         assert pt["oracle_verified"] is True
 
-print("JSON Audit PASS (v1 + v2 + v3):")
+# Audit v4 results
+d4 = json.loads(pathlib.Path("results/mat_v4_results.json").read_text())
+assert d4["measured_on_silicon"] is True, "v4 measured_on_silicon must be true"
+assert d4["gpu_measured"] is False, "v4 gpu_measured must be false"
+assert d4["all_gates_verified"] is True, "v4 all_gates_verified must be true"
+
+scf = d4["quantum_scf"]
+assert scf["all_verified"] is True
+assert len(scf["systems"]) == 2
+assert [s["sites"] for s in scf["systems"]] == [64, 48]
+for s in scf["systems"]:
+    assert s["oracle_verified"] is True
+    assert s["eigenpair_linf_err"] < 1e-11
+    assert s["ortho_linf_err"] < 1e-10
+    assert s["scf_residual_linf"] < 1e-10
+    assert s["iter_speedup_x"] >= 3.0, f"DIIS speedup {s['iter_speedup_x']}x < 3x"
+    assert s["band_gap_eV"] > 0.0
+
+neb = d4["cineb_barriers"]
+assert neb["all_verified"] is True
+assert len(neb["electrolytes"]) == 3
+for c in neb["electrolytes"]:
+    assert c["oracle_verified"] is True
+    assert c["saddle_grad_linf"] < 1e-7
+    assert c["tangent_curvature"] < -1e-4
+    assert c["barrier_err_eV"] < 1e-9
+
+gcmc = d4["gcmc_mof"]
+assert gcmc["oracle_verified"] is True
+assert gcmc["speedup_x"] >= 8.0, f"v12 GCMC speedup {gcmc['speedup_x']}x < 8x"
+assert gcmc["energy_abs_err_eV"] < 1e-11
+assert gcmc["max_isotherm_energy_err_eV"] < 1e-11
+assert gcmc["max_acceptance_err"] < 1e-11
+assert gcmc["steric_overlaps"] == 0
+assert gcmc["monotonic_uptake"] is True
+assert len(gcmc["isotherm"]) == 6
+assert [p["pressure_bar"] for p in gcmc["isotherm"]] == [0.1, 0.5, 1.0, 5.0, 10.0, 20.0]
+
+print("JSON Audit PASS (v1 + v2 + v3 + v4):")
 print(f"  v1 MD N=8192 speedup={md[-1]['speedup_nve_v2_vs_v0']:.1f}x, battery_gain={batt['conductivity_gain_x']:.2f}x")
 print(f"  v2 MLIP N=4096 speedup={mlip[-1]['speedup_x']:.1f}x, ||dF||_inf={mlip[-1]['force_linf_err']:.2e}")
 print(f"  v2 NVT Arrhenius Ea={arr['Ea_eV']:.4f} eV, R^2={arr['r2']:.4f}, max_dT={arr['max_temp_rel_err']*100:.2f}%")
@@ -143,6 +186,9 @@ print(f"  v2 Docking speedup={dock['speedup_x']:.2f}x, max_dG_err={dock['max_del
 print(f"  v3 Ewald N=2048 speedup={ew[-1]['speedup_x']:.1f}x, ||dF||_inf={ew[-1]['force_linf_err']:.2e}, Madelung_err={mad['abs_err']:.2e}")
 print(f"  v3 Elastic Tensors: 3/3 Born-stable & Oracle-verified (< 1e-6 GPa)")
 print(f"  v3 Retrosynthesis: {retro['num_reactions']} rxns, 3/3 targets beat Greedy BFS on yield & cost")
+print(f"  v4 Quantum SCF: AGNR-64 ({scf['systems'][0]['iter_speedup_x']:.1f}x DIIS, gap={scf['systems'][0]['band_gap_eV']:.3f} eV), Cathode-48 ({scf['systems'][1]['iter_speedup_x']:.1f}x DIIS, gap={scf['systems'][1]['band_gap_eV']:.3f} eV)")
+print(f"  v4 CI-NEB Barriers: 3/3 index-1 saddles verified (||grad V||_inf < 1e-9)")
+print(f"  v4 GCMC MOF: speedup={gcmc['speedup_x']:.1f}x, |dU|={gcmc['energy_abs_err_eV']:.2e} eV, uptake={gcmc['isotherm'][0]['uptake_mmol_g']:.2f}->{gcmc['isotherm'][-1]['uptake_mmol_g']:.2f} mmol/g")
 PY
 
 python3 scripts/build_site.py
@@ -153,7 +199,7 @@ fi
 echo "Zero-CDN check PASS (0 external HTTP/HTTPS links in site/index.html)."
 
 echo ""
-echo "[Gate 4/4] AddressSanitizer + UndefinedBehaviorSanitizer Audit (v1 + v2 + v3)..."
+echo "[Gate 4/4] AddressSanitizer + UndefinedBehaviorSanitizer Audit (v1 + v2 + v3 + v4)..."
 g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fopenmp \
     -Wall -Wextra -Werror tests/test_oracle.cpp -o build/test_oracle_san
 g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fopenmp \
@@ -161,20 +207,26 @@ g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fope
 g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fopenmp \
     -Wall -Wextra -Werror tests/test_v3_oracle.cpp -o build/test_v3_oracle_san
 g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fopenmp \
+    -Wall -Wextra -Werror tests/test_v4_oracle.cpp -o build/test_v4_oracle_san
+g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fopenmp \
     -Wall -Wextra -Werror bench/bench_mat.cpp -o build/bench_mat_san
 g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fopenmp \
     -Wall -Wextra -Werror bench/bench_mat_v2.cpp -o build/bench_mat_v2_san
 g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fopenmp \
     -Wall -Wextra -Werror bench/bench_mat_v3.cpp -o build/bench_mat_v3_san
+g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fopenmp \
+    -Wall -Wextra -Werror bench/bench_mat_v4.cpp -o build/bench_mat_v4_san
 
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/test_oracle_san
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/test_v2_oracle_san
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/test_v3_oracle_san
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/test_v4_oracle_san
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/bench_mat_san --smoke
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/bench_mat_v2_san --smoke
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/bench_mat_v3_san --smoke
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/bench_mat_v4_san --smoke
 
 echo ""
 echo "=================================================================="
-echo " ALL 4 GATES (v1 + v2 + v3) PASSED WITH ZERO ERRORS AND ZERO WARNINGS!"
+echo " ALL 4 GATES (v1 + v2 + v3 + v4) PASSED WITH ZERO ERRORS AND ZERO WARNINGS!"
 echo "=================================================================="

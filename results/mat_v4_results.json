@@ -1,0 +1,164 @@
+{
+  "project": "NorthStar-Mat",
+  "version": "4.0.0",
+  "measured_on_silicon": true,
+  "gpu_measured": false,
+  "hardware": {
+    "arch": "x86_64",
+    "isa": "AVX2+FMA",
+    "omp_threads": 4
+  },
+  "all_gates_verified": true,
+  "quantum_scf": {
+    "all_verified": true,
+    "systems": [
+      {
+        "name": "AGNR-64 Graphene Nanoribbon",
+        "sites": 64,
+        "n_electrons": 64,
+        "linear_iters": 332,
+        "diis_iters": 21,
+        "iter_speedup_x": 15.8095238095,
+        "linear_ms": 273.570153,
+        "diis_ms": 17.332943,
+        "homo_eV": -0.202312054825,
+        "lumo_eV": 0.29431898612,
+        "band_gap_eV": 0.496631040945,
+        "total_energy_eV": -258.496397896,
+        "eigenpair_linf_err": 6.26411905191e-15,
+        "ortho_linf_err": 2.6645352591e-15,
+        "scf_residual_linf": 6.51345644087e-12,
+        "oracle_verified": true
+      },
+      {
+        "name": "Doped Cathode Cluster (48)",
+        "sites": 48,
+        "n_electrons": 48,
+        "linear_iters": 319,
+        "diis_iters": 20,
+        "iter_speedup_x": 15.95,
+        "linear_ms": 117.039373,
+        "diis_ms": 8.035408,
+        "homo_eV": -1.03302392901,
+        "lumo_eV": 0.738108775296,
+        "band_gap_eV": 1.77113270431,
+        "total_energy_eV": -133.165981533,
+        "eigenpair_linf_err": 3.69916511035e-15,
+        "ortho_linf_err": 2.22044604925e-15,
+        "scf_residual_linf": 7.3576700288e-12,
+        "oracle_verified": true
+      }
+    ]
+  },
+  "cineb_barriers": {
+    "runtime_ms": 1.516155,
+    "all_verified": true,
+    "electrolytes": [
+      {
+        "composition": "Li7La3Zr2O12 (LLZO)",
+        "family": "Garnet",
+        "num_images": 17,
+        "saddle_index": 8,
+        "iterations": 274,
+        "barrier_eV": 0.405714622613,
+        "start_grad_linf": 8.14933190374e-13,
+        "end_grad_linf": 8.14929720927e-13,
+        "saddle_grad_linf": 2.13568905616e-10,
+        "tangent_curvature": -0.812215177412,
+        "barrier_err_eV": 0,
+        "mep_energies_eV": [0, 0.0132687519748, 0.052692124088, 0.114531881294, 0.190928399077, 0.270635315946, 0.340645978521, 0.388635893063, 0.405714622613, 0.388635893063, 0.340645978521, 0.270635315946, 0.190928399077, 0.114531881294, 0.052692124088, 0.0132687519748, -6.93889390391e-18],
+        "oracle_verified": true
+      },
+      {
+        "composition": "Li6PS5Cl",
+        "family": "Sulfide Argyrodite",
+        "num_images": 17,
+        "saddle_index": 8,
+        "iterations": 256,
+        "barrier_eV": 0.248807260239,
+        "start_grad_linf": 8.83626505299e-13,
+        "end_grad_linf": 8.83550177466e-13,
+        "saddle_grad_linf": 1.01895991644e-11,
+        "tangent_curvature": -0.415339833108,
+        "barrier_err_eV": 0,
+        "mep_energies_eV": [0, 0.00847052891797, 0.0333868382711, 0.0720027583206, 0.11911390043, 0.167681311635, 0.209903401783, 0.238626524763, 0.248807260239, 0.238626524763, 0.209903401783, 0.167681311635, 0.11911390043, 0.0720027583206, 0.0333868382711, 0.00847052891797, -5.20417042793e-18],
+        "oracle_verified": true
+      },
+      {
+        "composition": "Li3YCl6",
+        "family": "Halide",
+        "num_images": 17,
+        "saddle_index": 8,
+        "iterations": 258,
+        "barrier_eV": 0.314562289737,
+        "start_grad_linf": 7.46423756137e-13,
+        "end_grad_linf": 7.46396000562e-13,
+        "saddle_grad_linf": 2.08020600745e-10,
+        "tangent_curvature": -0.575101084297,
+        "barrier_err_eV": 0,
+        "mep_energies_eV": [0, 0.0107363218009, 0.0422789568967, 0.0911197419218, 0.150672731289, 0.212049976311, 0.265403018469, 0.301697799849, 0.314562289737, 0.301697799849, 0.265403018469, 0.212049976311, 0.150672731289, 0.0911197419218, 0.0422789568967, 0.0107363218009, 0],
+        "oracle_verified": true
+      }
+    ]
+  },
+  "gcmc_mof": {
+    "temperature_K": 298,
+    "host_atoms": 1134,
+    "box_L_A": 36,
+    "isotherm_runtime_ms": 1208.923985,
+    "bench_guests": 401,
+    "scalar_energy_ms": 11.423316575,
+    "avx2_energy_ms": 0.40354015,
+    "speedup_x": 28.3077571711,
+    "energy_abs_err_eV": 1.42108547152e-14,
+    "max_isotherm_energy_err_eV": 1.98951966013e-13,
+    "max_acceptance_err": 0,
+    "steric_overlaps": 0,
+    "monotonic_uptake": true,
+    "oracle_verified": true,
+    "isotherm": [
+      {
+        "pressure_bar": 0.1,
+        "avg_loading_N": 13.70196875,
+        "uptake_mmol_g": 0.922691498316,
+        "final_guests": 11,
+        "final_energy_eV": -1.73883182751
+      },
+      {
+        "pressure_bar": 0.5,
+        "avg_loading_N": 77.90515625,
+        "uptake_mmol_g": 5.24613846801,
+        "final_guests": 84,
+        "final_energy_eV": -15.4521846637
+      },
+      {
+        "pressure_bar": 1,
+        "avg_loading_N": 152.14165625,
+        "uptake_mmol_g": 10.2452293771,
+        "final_guests": 153,
+        "final_energy_eV": -28.7160446108
+      },
+      {
+        "pressure_bar": 5,
+        "avg_loading_N": 308.222625,
+        "uptake_mmol_g": 20.7557323232,
+        "final_guests": 320,
+        "final_energy_eV": -63.3200712599
+      },
+      {
+        "pressure_bar": 10,
+        "avg_loading_N": 358.706125,
+        "uptake_mmol_g": 24.1552946128,
+        "final_guests": 372,
+        "final_energy_eV": -73.2590344298
+      },
+      {
+        "pressure_bar": 20,
+        "avg_loading_N": 380.1361875,
+        "uptake_mmol_g": 25.5983964646,
+        "final_guests": 401,
+        "final_energy_eV": -79.1770003507
+      }
+    ]
+  }
+}
