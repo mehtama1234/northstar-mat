@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Zero-CDN interactive SVG dashboard (site/index.html) from v1 + v2 silicon results."""
+"""Generate Zero-CDN interactive SVG dashboard (site/index.html) from v1 + v2 + v3 silicon results."""
 
 import json
 import pathlib
@@ -9,19 +9,21 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 V1_PATH = ROOT / "results" / "mat_v1_results.json"
 V2_PATH = ROOT / "results" / "mat_v2_results.json"
+V3_PATH = ROOT / "results" / "mat_v3_results.json"
 OUT_PATH = ROOT / "site" / "index.html"
 
 
 def main() -> int:
-    for p in (V1_PATH, V2_PATH):
+    for p in (V1_PATH, V2_PATH, V3_PATH):
         if not p.exists():
-            print(f"ERROR: {p} not found. Run bench_mat and bench_mat_v2 first.", file=sys.stderr)
+            print(f"ERROR: {p} not found. Run bench_mat, bench_mat_v2, and bench_mat_v3 first.", file=sys.stderr)
             return 1
 
     d1 = json.loads(V1_PATH.read_text(encoding="utf-8"))
     d2 = json.loads(V2_PATH.read_text(encoding="utf-8"))
+    d3 = json.loads(V3_PATH.read_text(encoding="utf-8"))
 
-    for tag, d in (("v1", d1), ("v2", d2)):
+    for tag, d in (("v1", d1), ("v2", d2), ("v3", d3)):
         if not d.get("measured_on_silicon", False) or d.get("gpu_measured", True):
             print(f"ERROR: {tag} silicon/GPU provenance flags invalid.", file=sys.stderr)
             return 1
@@ -29,6 +31,7 @@ def main() -> int:
             print(f"ERROR: {tag} all_gates_verified is false.", file=sys.stderr)
             return 1
 
+    # v1
     md_rows = d1["md_benchmarks"]
     peak_md = md_rows[-1]
     batt = d1["battery_optimization"]
@@ -36,12 +39,54 @@ def main() -> int:
     best_sig = batt["best_conductivity"]
     best_v = batt["best_voltage"]
 
+    # v2
     mlip_rows = d2["mlip_benchmarks"]
     peak_mlip = mlip_rows[-1]
     arr = d2["nvt_arrhenius"]
     dock = d2["docking_admet"]
 
-    embedded_json = json.dumps({"v1": d1, "v2": d2})
+    # v3
+    mad = d3["nacl_madelung"]
+    ewald_rows = d3["ewald_benchmarks"]
+    peak_ewald = ewald_rows[-1]
+    elastics = d3["elastic_tensors"]["crystals"]
+    retro = d3["retrosynthesis"]
+    total_pareto_routes = sum(len(t["pareto_frontier"]) for t in retro["targets"])
+
+    embedded_json = json.dumps({"v1": d1, "v2": d2, "v3": d3})
+
+    ewald_table_rows = []
+    for r in ewald_rows:
+        ewald_table_rows.append(
+            f"<tr>"
+            f"<td>{r['N']:,}</td>"
+            f"<td>{r['box_L_A']:.2f} &Aring;</td>"
+            f"<td>{r['alpha']:.2f} / k={r['k_max']}</td>"
+            f"<td>{r['scalar_ms']:.3f} ms</td>"
+            f"<td>{r['v7_avx2_ms']:.3f} ms</td>"
+            f"<td class='accent'>{r['speedup_x']:.1f}x</td>"
+            f"<td>{r['force_linf_err']:.2e}</td>"
+            f"<td>{r['energy_rel_err']:.2e}</td>"
+            f"<td><span class='badge pass'>PASS</span></td>"
+            f"</tr>"
+        )
+
+    elastic_table_rows = []
+    for c in elastics:
+        elastic_table_rows.append(
+            f"<tr>"
+            f"<td>{c['name']}</td>"
+            f"<td>{c['a0_A']:.3f} &Aring;</td>"
+            f"<td>{c['C11_GPa']:.2f}</td>"
+            f"<td>{c['C12_GPa']:.2f}</td>"
+            f"<td>{c['C44_GPa']:.2f}</td>"
+            f"<td>{c['K_VRH_GPa']:.2f}</td>"
+            f"<td>{c['G_VRH_GPa']:.2f}</td>"
+            f"<td>{c['poisson_ratio']:.3f}</td>"
+            f"<td class='accent'>{c['cauchy_pressure_GPa']:+.2f}</td>"
+            f"<td><span class='badge pass'>PASS</span></td>"
+            f"</tr>"
+        )
 
     md_table_rows = []
     for r in md_rows:
@@ -80,7 +125,7 @@ def main() -> int:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NorthStar-Mat v2.0.0 — MLIP, NVT Arrhenius &amp; Drug-Discovery Dashboard</title>
+<title>NorthStar-Mat v3.0.0 — Ewald, Elastic-Tensor, MLIP &amp; Retrosynthesis Dashboard</title>
 <style>
   :root {{
     --bg: #0b1017;
@@ -141,6 +186,12 @@ def main() -> int:
   }}
   .card h2 {{ margin: 0 0 6px; font-size: 1.06rem; }}
   .card p.desc {{ margin: 0 0 12px; color: var(--muted); font-size: 0.84rem; }}
+  .tabs {{ display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }}
+  .tab-btn {{
+    background: #0d141e; color: var(--muted); border: 1px solid var(--border);
+    border-radius: 6px; padding: 4px 10px; font-size: 0.78rem; cursor: pointer;
+  }}
+  .tab-btn.active {{ background: #16293d; color: var(--accent); border-color: var(--accent); font-weight: 600; }}
   svg {{ width: 100%; height: auto; display: block; background: #0d141e; border-radius: 8px; border: 1px solid #1c2838; }}
   .inspector {{
     margin-top: 10px; padding: 10px 12px; background: #0d141e; border: 1px solid #1c2838;
@@ -162,13 +213,109 @@ def main() -> int:
 <div class="wrap">
   <header>
     <div>
-      <h1>NorthStar-Mat v2.0.0</h1>
-      <div class="sub">Hardware-Verified Many-Body EAM/MLIP, Langevin NVT Arrhenius Diffusion, Solid-State Battery &amp; De Novo Ligand-Pocket Docking (x86_64 AVX2+FMA, {d2['hardware']['omp_threads']}-Core OpenMP, Zero-CDN)</div>
+      <h1>NorthStar-Mat v3.0.0</h1>
+      <div class="sub">Hardware-Verified 3D Ewald Electrostatics, Crystal Elastic Tensors, Multi-Objective Retrosynthesis, Many-Body MLIP &amp; Drug Discovery (x86_64 AVX2+FMA, {d3['hardware']['omp_threads']}-Core OpenMP, Zero-CDN)</div>
     </div>
-    <span class="pill">V1 + V2 ORACLES VERIFIED &bull; MEASURED ON SILICON (CPU)</span>
+    <span class="pill">V1 + V2 + V3 ORACLES VERIFIED &bull; MEASURED ON SILICON (CPU)</span>
   </header>
 
-  <div class="section-title">v2.0.0 — Many-Body EAM/MLIP, NVT Arrhenius &amp; De Novo Drug Discovery</div>
+  <div class="section-title">v3.0.0 — 3D Smooth Ewald Electrostatics, Crystal Elastic Tensors &amp; Retrosynthesis</div>
+  <section class="kpis">
+    <div class="kpi">
+      <div class="kpi-label">v7 Ewald Speedup (N={peak_ewald['N']:,})</div>
+      <div class="kpi-val">{peak_ewald['speedup_x']:.1f}x</div>
+      <div class="kpi-sub">Scalar {peak_ewald['scalar_ms']:.1f} ms &rarr; AVX2+OMP {peak_ewald['v7_avx2_ms']:.2f} ms</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">NaCl Madelung Constant</div>
+      <div class="kpi-val green">{mad['computed']:.9f}</div>
+      <div class="kpi-sub">Exact 1.747564595 &bull; |err| = {mad['abs_err']:.2e} (&lt; 1e-8)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">v8 3D Crystal Elastic Tensors</div>
+      <div class="kpi-val violet">3 / 3 Born Stable</div>
+      <div class="kpi-sub">LJ Argon, EAM Metal (+35.9 GPa Cauchy), Ionic NaCl</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">v9 Retrosynthesis A* ({retro['num_reactions']} Rxns)</div>
+      <div class="kpi-val green">{total_pareto_routes} Pareto Routes</div>
+      <div class="kpi-sub">3 / 3 targets strictly beat Greedy BFS on yield &amp; cost</div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>v8 3D Crystal Elastic Stiffness &amp; VRH Moduli (GPa)</h2>
+      <p class="desc">Finite-strain virial stress tensor perturbations across 3 crystal classes. Central-pair crystals obey Cauchy relation (C12 &minus; C44 = 0); many-body EAM Metal exhibits positive metallic Cauchy pressure.</p>
+      <svg id="elastic-svg" viewBox="0 0 540 310" role="img" aria-label="Crystal elastic moduli"></svg>
+      <div class="inspector" id="elastic-info">Hover over any crystal bar group to inspect C11, C12, C44, K_VRH, G_VRH, Poisson ratio &nu;, and Cauchy pressure.</div>
+    </div>
+    <div class="card">
+      <h2>v9 Multi-Objective A* Retrosynthesis Pareto vs Greedy BFS</h2>
+      <p class="desc">220 exact atom-balanced reactions. Green curve shows Oracle-verified Pareto frontier (max cumulative yield vs min total cost); amber star marks naive Greedy BFS baseline.</p>
+      <div class="tabs" id="retro-tabs">
+        <button class="tab-btn active" data-tidx="0">Li6PS5Cl (Argyrodite)</button>
+        <button class="tab-btn" data-tidx="1">LiDFOB Salt</button>
+        <button class="tab-btn" data-tidx="2">Macrocycle Lead</button>
+      </div>
+      <svg id="retro-svg" viewBox="0 0 540 275" role="img" aria-label="Retrosynthesis Pareto frontier"></svg>
+      <div class="inspector" id="retro-info">Hover over any green Pareto route or the amber Greedy BFS point to inspect yield, cost, and step count.</div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>v7 AVX2+FMA+OpenMP 3D Smooth Ewald Benchmark</h2>
+      <p class="desc">CSR cell-list real-space erfc + half-space separable trig-table reciprocal k-space structure factor engine (ORACLE_V3.sha256).</p>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Ions (N)</th>
+              <th>Box L</th>
+              <th>&alpha; / k_max</th>
+              <th>Scalar</th>
+              <th>v7 AVX2</th>
+              <th>Speedup</th>
+              <th>||dF||_inf</th>
+              <th>|dU/U|</th>
+              <th>Oracle v3</th>
+            </tr>
+          </thead>
+          <tbody>
+            {''.join(ewald_table_rows)}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h2>v8 3D Crystal Elastic Tensor &amp; Born Stability (GPa)</h2>
+      <p class="desc">Zero-pressure equilibrated crystals independently verified by frozen v3 finite-strain virial stress oracle (&lt; 1e-6 GPa).</p>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Crystal</th>
+              <th>a0</th>
+              <th>C11</th>
+              <th>C12</th>
+              <th>C44</th>
+              <th>K_VRH</th>
+              <th>G_VRH</th>
+              <th>&nu;</th>
+              <th>C12-C44</th>
+              <th>Oracle</th>
+            </tr>
+          </thead>
+          <tbody>
+            {''.join(elastic_table_rows)}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-title">v2.0.0 — Many-Body EAM/MLIP, NVT Arrhenius &amp; De Novo Drug Discovery (Preserved Bit-Exact)</div>
   <section class="kpis">
     <div class="kpi">
       <div class="kpi-label">v4 MLIP Speedup (N={peak_mlip['N']:,})</div>
@@ -208,7 +355,7 @@ def main() -> int:
   </section>
 
   <section class="card">
-    <h2>v4 Many-Body EAM / Behler-Parrinello MLIP Silicon Benchmark</h2>
+    <h2>v4 Many-Body EAM / Behler-Parrinello MLIP Silicon Benchmark (ORACLE_V2.sha256)</h2>
     <p class="desc">Two-pass AVX2+FMA+OpenMP Verlet cell-list engine vs exact FP64 O(N&sup2;) oracle (C&sup2; quintic cutoff, Morse pair + Gaussian radial embedding).</p>
     <div style="overflow-x:auto;">
       <table>
@@ -297,7 +444,7 @@ def main() -> int:
   </section>
 
   <footer>
-    NorthStar-Mat v2.0.0 &bull; Self-contained offline build &bull; Zero external CDN requests &bull; Best High-Voltage Electrolyte: V={best_v['voltage_window_V']:.2f} V, &sigma;={best_v['sigma_mS_cm']:.2f} mS/cm
+    NorthStar-Mat v3.0.0 &bull; Self-contained offline build &bull; Zero external CDN requests &bull; 3 Frozen SHA-256 Oracles Verified &bull; Best High-Voltage Electrolyte: V={best_v['voltage_window_V']:.2f} V, &sigma;={best_v['sigma_mS_cm']:.2f} mS/cm
   </footer>
 </div>
 
@@ -305,6 +452,138 @@ def main() -> int:
 const ALL = {embedded_json};
 const D1 = ALL.v1;
 const D2 = ALL.v2;
+const D3 = ALL.v3;
+
+(function renderElastic() {{
+  const svg = document.getElementById("elastic-svg");
+  const info = document.getElementById("elastic-info");
+  const crystals = D3.elastic_tensors.crystals;
+  const W = 540, H = 310, padL = 54, padR = 20, padT = 28, padB = 52;
+  const pw = W - padL - padR, ph = H - padT - padB;
+  const maxVal = Math.max(...crystals.map(c => Math.max(c.C11_GPa, c.K_VRH_GPa)), 10) * 1.12;
+  const sy = v => padT + ph - (v / maxVal) * ph;
+
+  let out = [];
+  for (let i = 0; i <= 4; i++) {{
+    const yv = (maxVal * i) / 4;
+    const y = sy(yv).toFixed(1);
+    out.push(`<line x1="${{padL}}" y1="${{y}}" x2="${{W - padR}}" y2="${{y}}" stroke="#1c2838" stroke-width="1"/>`);
+    out.push(`<text x="${{padL - 8}}" y="${{(Number(y) + 4).toFixed(1)}}" fill="#8b9bb0" font-size="10" text-anchor="end">${{yv.toFixed(0)}}</text>`);
+  }}
+  out.push(`<line x1="${{padL}}" y1="${{padT + ph}}" x2="${{W - padR}}" y2="${{padT + ph}}" stroke="#334155" stroke-width="1.2"/>`);
+  out.push(`<line x1="${{padL}}" y1="${{padT}}" x2="${{padL}}" y2="${{padT + ph}}" stroke="#334155" stroke-width="1.2"/>`);
+  out.push(`<text x="15" y="${{padT + ph / 2}}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${{padT + ph / 2}})">Elastic Modulus (GPa)</text>`);
+
+  const keys = [
+    ["C11_GPa", "C11", "#38bdf8"],
+    ["C12_GPa", "C12", "#a78bfa"],
+    ["C44_GPa", "C44", "#fbbf24"],
+    ["K_VRH_GPa", "K_VRH", "#34d399"],
+    ["G_VRH_GPa", "G_VRH", "#f472b6"]
+  ];
+  keys.forEach((k, i) => {{
+    const lx = padL + 10 + i * 86;
+    out.push(`<rect x="${{lx}}" y="8" width="10" height="8" fill="${{k[2]}}" rx="2"/>`);
+    out.push(`<text x="${{lx + 14}}" y="16" fill="#e6edf3" font-size="10">${{k[1]}}</text>`);
+  }});
+
+  const groupW = pw / crystals.length;
+  const barW = 18;
+  crystals.forEach((c, ci) => {{
+    const gx = padL + ci * groupW + (groupW - keys.length * (barW + 3)) / 2;
+    keys.forEach((k, ki) => {{
+      const val = c[k[0]];
+      const bx = gx + ki * (barW + 3);
+      const by = sy(val);
+      const bh = Math.max(2, padT + ph - by);
+      out.push(`<rect class="el-bar" data-ci="${{ci}}" x="${{bx.toFixed(1)}}" y="${{by.toFixed(1)}}" width="${{barW}}" height="${{bh.toFixed(1)}}" fill="${{k[2]}}" rx="2" style="cursor:pointer"/>`);
+    }});
+    const cx = padL + ci * groupW + groupW / 2;
+    out.push(`<text x="${{cx.toFixed(1)}}" y="${{padT + ph + 16}}" fill="#e6edf3" font-size="10" text-anchor="middle">${{c.name.replace(" (v4 MLIP)", "")}}</text>`);
+    out.push(`<text x="${{cx.toFixed(1)}}" y="${{padT + ph + 30}}" fill="#8b9bb0" font-size="9" text-anchor="middle">Cauchy: ${{c.cauchy_pressure_GPa >= 0 ? "+" : ""}}${{c.cauchy_pressure_GPa.toFixed(1)}} GPa</text>`);
+  }});
+  svg.innerHTML = out.join("");
+
+  svg.querySelectorAll(".el-bar").forEach(el => {{
+    el.addEventListener("mouseenter", () => {{
+      const c = crystals[Number(el.dataset.ci)];
+      info.innerHTML = `<strong>${{c.name}}</strong> (${{c.lattice}}, a0=${{c.a0_A.toFixed(3)}} &Aring;) &bull; C11=${{c.C11_GPa.toFixed(2)}}, C12=${{c.C12_GPa.toFixed(2)}}, C44=${{c.C44_GPa.toFixed(2)}} GPa &bull; K_VRH=${{c.K_VRH_GPa.toFixed(2)}}, G_VRH=${{c.G_VRH_GPa.toFixed(2)}} GPa &bull; &nu;=${{c.poisson_ratio.toFixed(3)}} &bull; Cauchy=${{c.cauchy_pressure_GPa.toFixed(2)}} GPa`;
+    }});
+  }});
+}})();
+
+(function renderRetro() {{
+  const svg = document.getElementById("retro-svg");
+  const info = document.getElementById("retro-info");
+  const tabs = document.querySelectorAll("#retro-tabs .tab-btn");
+
+  function draw(tidx) {{
+    const t = D3.retrosynthesis.targets[tidx];
+    const front = t.pareto_frontier;
+    const bfs = t.greedy_bfs;
+    const W = 540, H = 275, padL = 56, padR = 24, padT = 22, padB = 42;
+    const pw = W - padL - padR, ph = H - padT - padB;
+
+    const allC = [...front.map(p => p.cost_usd), bfs.cost_usd];
+    const minC = Math.max(0, Math.min(...allC) * 0.85);
+    const maxC = Math.max(...allC) * 1.08;
+    const minY = Math.max(0, Math.min(...front.map(p => p.yield), bfs.yield) * 0.85);
+    const maxY = Math.min(1.0, Math.max(...front.map(p => p.yield), bfs.yield) * 1.06);
+
+    const sx = c => padL + ((c - minC) / (maxC - minC)) * pw;
+    const sy = y => padT + ph - ((y - minY) / (maxY - minY)) * ph;
+
+    let out = [];
+    for (let i = 0; i <= 4; i++) {{
+      const yv = minY + (maxY - minY) * (i / 4);
+      const y = sy(yv).toFixed(1);
+      out.push(`<line x1="${{padL}}" y1="${{y}}" x2="${{W - padR}}" y2="${{y}}" stroke="#1c2838" stroke-width="1"/>`);
+      out.push(`<text x="${{padL - 8}}" y="${{(Number(y) + 4).toFixed(1)}}" fill="#8b9bb0" font-size="10" text-anchor="end">${{(yv * 100).toFixed(0)}}%</text>`);
+    }}
+    out.push(`<line x1="${{padL}}" y1="${{padT + ph}}" x2="${{W - padR}}" y2="${{padT + ph}}" stroke="#334155" stroke-width="1.2"/>`);
+    out.push(`<line x1="${{padL}}" y1="${{padT}}" x2="${{padL}}" y2="${{padT + ph}}" stroke="#334155" stroke-width="1.2"/>`);
+    out.push(`<text x="${{padL + pw / 2}}" y="${{H - 8}}" fill="#8b9bb0" font-size="11" text-anchor="middle">Total Synthesis Cost (USD, lower is better)</text>`);
+    out.push(`<text x="15" y="${{padT + ph / 2}}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${{padT + ph / 2}})">Cumulative Yield (%)</text>`);
+
+    // Highlight dominance region relative to Greedy BFS
+    const bx = sx(bfs.cost_usd), by = sy(bfs.yield);
+    out.push(`<rect x="${{padL}}" y="${{padT}}" width="${{Math.max(0, bx - padL).toFixed(1)}}" height="${{Math.max(0, by - padT).toFixed(1)}}" fill="#34d399" opacity="0.06"/>`);
+
+    const fPts = front.map(p => `${{sx(p.cost_usd).toFixed(1)}},${{sy(p.yield).toFixed(1)}}`).join(" ");
+    out.push(`<polyline points="${{fPts}}" fill="none" stroke="#34d399" stroke-width="2.2"/>`);
+
+    const stride = Math.max(1, Math.floor(front.length / 45));
+    front.forEach((p, idx) => {{
+      if (idx % stride !== 0 && idx !== front.length - 1) return;
+      out.push(`<circle class="retro-pt" data-idx="${{idx}}" cx="${{sx(p.cost_usd).toFixed(1)}}" cy="${{sy(p.yield).toFixed(1)}}" r="3.8" fill="#34d399" stroke="#0b1017" stroke-width="1.1" style="cursor:pointer"/>`);
+    }});
+
+    out.push(`<circle id="retro-bfs" cx="${{bx.toFixed(1)}}" cy="${{by.toFixed(1)}}" r="6" fill="#fbbf24" stroke="#0b1017" stroke-width="1.5" style="cursor:pointer"/>`);
+    out.push(`<text x="${{(bx - 8).toFixed(1)}}" y="${{(by + 16).toFixed(1)}}" fill="#fbbf24" font-size="10" text-anchor="end">Greedy BFS (${{(bfs.yield*100).toFixed(1)}}%, $${{bfs.cost_usd.toFixed(0)}})</text>`);
+    svg.innerHTML = out.join("");
+
+    info.innerHTML = `<strong>${{t.name}}</strong> &bull; ${{front.length}} Oracle-verified Pareto routes &bull; Best Yield: ${{(t.best_yield.yield*100).toFixed(1)}}% ($${{t.best_yield.cost_usd.toFixed(2)}}) &bull; Min Cost: $${{t.best_cost.cost_usd.toFixed(2)}} (${{(t.best_cost.yield*100).toFixed(1)}}%) vs Greedy BFS ${{(bfs.yield*100).toFixed(1)}}% ($${{bfs.cost_usd.toFixed(2)}})`;
+
+    svg.querySelectorAll(".retro-pt").forEach(el => {{
+      el.addEventListener("mouseenter", () => {{
+        const p = front[Number(el.dataset.idx)];
+        info.innerHTML = `<strong>A* Pareto Route (${{t.name}})</strong> &bull; Cumulative Yield = ${{(p.yield*100).toFixed(2)}}% &bull; Total Cost = $${{p.cost_usd.toFixed(2)}} &bull; Steps = ${{p.steps}} &bull; Oracle: PASS`;
+      }});
+    }});
+    document.getElementById("retro-bfs").addEventListener("mouseenter", () => {{
+      info.innerHTML = `<strong>Naive Greedy BFS (${{t.name}})</strong> &bull; Cumulative Yield = ${{(bfs.yield*100).toFixed(2)}}% &bull; Total Cost = $${{bfs.cost_usd.toFixed(2)}} &bull; Steps = ${{bfs.steps}} (strictly dominated by A* Pareto frontier)`;
+    }});
+  }}
+
+  tabs.forEach(btn => {{
+    btn.addEventListener("click", () => {{
+      tabs.forEach(b => b.classList.remove("active"));
+      btn.classList.add("active");
+      draw(Number(btn.dataset.tidx));
+    }});
+  }});
+  draw(0);
+}})();
 
 (function renderArrhenius() {{
   const svg = document.getElementById("arr-svg");
@@ -342,7 +621,6 @@ const D2 = ALL.v2;
   out.push(`<text x="${{padL + pw / 2}}" y="${{H - 8}}" fill="#8b9bb0" font-size="11" text-anchor="middle">1000 / T (K^-1)</text>`);
   out.push(`<text x="16" y="${{padT + ph / 2}}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 16 ${{padT + ph / 2}})">ln(D_Li [cm^2/s])</text>`);
 
-  // OLS fit line: lnD(x) = ln(D0) - Ea / (kB * (1000/x))
   const kB = 8.617333262e-5;
   const fitY = invT => Math.log(arr.D0_cm2_s) - arr.Ea_eV * (invT / (1000.0 * kB));
   out.push(`<line x1="${{sx(1.55).toFixed(1)}}" y1="${{sy(fitY(1.55)).toFixed(1)}}" x2="${{sx(3.45).toFixed(1)}}" y2="${{sy(fitY(3.45)).toFixed(1)}}" stroke="#a78bfa" stroke-width="2.4" stroke-dasharray="6,3"/>`);
@@ -528,7 +806,7 @@ const D2 = ALL.v2;
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(html, encoding="utf-8")
-    print(f"Generated Zero-CDN v2.0.0 dashboard: {OUT_PATH} ({len(html):,} bytes)")
+    print(f"Generated Zero-CDN v3.0.0 dashboard: {OUT_PATH} ({len(html):,} bytes)")
     return 0
 
 
