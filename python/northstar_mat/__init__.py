@@ -1,4 +1,4 @@
-"""Zero-dependency Python ctypes SDK for NorthStar-Mat v5.0.0 Unified C ABI."""
+"""Zero-dependency Python ctypes SDK for NorthStar-Mat v6.0.0 Unified C ABI."""
 
 from __future__ import annotations
 
@@ -14,6 +14,8 @@ __all__ = [
     "ewald_madelung",
     "cineb_barrier",
     "cahn_hilliard_step",
+    "lbm_poiseuille",
+    "phonon_dispersion",
     "load_library",
 ]
 
@@ -82,6 +84,27 @@ def load_library(lib_path: str | os.PathLike[str] | None = None) -> ctypes.CDLL:
         ctypes.POINTER(ctypes.c_double),
     ]
     lib.ns_mat_cahn_hilliard_step.restype = ctypes.c_int
+
+    lib.ns_mat_lbm_poiseuille.argtypes = [
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.c_double,
+        ctypes.c_double,
+        ctypes.c_int,
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.POINTER(ctypes.c_double),
+    ]
+    lib.ns_mat_lbm_poiseuille.restype = ctypes.c_int
+
+    lib.ns_mat_phonon_dispersion.argtypes = [
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.POINTER(ctypes.c_double),
+    ]
+    lib.ns_mat_phonon_dispersion.restype = ctypes.c_int
 
     if lib_path is None:
         _LIB = lib
@@ -189,3 +212,56 @@ def cahn_hilliard_step(
     if rc != 0:
         raise RuntimeError(f"ns_mat_cahn_hilliard_step failed with error code {rc}")
     return list(buf), free_e.value, mean_c.value
+
+
+def lbm_poiseuille(
+    Nx: int = 64,
+    Ny: int = 32,
+    tau: float = 1.0,
+    F_body: float = 1.0e-5,
+    n_steps: int = 1000,
+) -> Dict[str, float]:
+    """Run D2Q9 BGK LBM Poiseuille channel via ns_mat_lbm_poiseuille."""
+    lib = load_library()
+    l2_err = ctypes.c_double(0.0)
+    mass_err = ctypes.c_double(0.0)
+    darcy_k = ctypes.c_double(0.0)
+    rc = lib.ns_mat_lbm_poiseuille(
+        ctypes.c_int(Nx),
+        ctypes.c_int(Ny),
+        ctypes.c_double(tau),
+        ctypes.c_double(F_body),
+        ctypes.c_int(n_steps),
+        ctypes.byref(l2_err),
+        ctypes.byref(mass_err),
+        ctypes.byref(darcy_k),
+    )
+    if rc != 0:
+        raise RuntimeError(f"ns_mat_lbm_poiseuille failed with error code {rc}")
+    return {
+        "l2_rel_err": l2_err.value,
+        "mass_rel_err": mass_err.value,
+        "darcy_k": darcy_k.value,
+    }
+
+
+def phonon_dispersion(crystal_id: int = 1, n_qpts: int = 65) -> Dict[str, float]:
+    """Compute 1D crystal phonon dispersion via ns_mat_phonon_dispersion."""
+    lib = load_library()
+    vs = ctypes.c_double(0.0)
+    gap = ctypes.c_double(0.0)
+    eig_err = ctypes.c_double(0.0)
+    rc = lib.ns_mat_phonon_dispersion(
+        ctypes.c_int(crystal_id),
+        ctypes.c_int(n_qpts),
+        ctypes.byref(vs),
+        ctypes.byref(gap),
+        ctypes.byref(eig_err),
+    )
+    if rc != 0:
+        raise RuntimeError(f"ns_mat_phonon_dispersion failed with error code {rc}")
+    return {
+        "sound_velocity_m_s": vs.value,
+        "band_gap_rad_ps": gap.value,
+        "max_eig_err": eig_err.value,
+    }

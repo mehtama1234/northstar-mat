@@ -4,10 +4,13 @@
 #include "../oracle/mat_v3_oracle.hpp"
 #include "../oracle/mat_v4_oracle.hpp"
 #include "../oracle/mat_v5_oracle.hpp"
+#include "../oracle/mat_v6_oracle.hpp"
 #include "../solvers/v2_avx2_omp_md.hpp"
 #include "../solvers/v7_avx2_ewald.hpp"
 #include "../solvers/v11_cineb_barrier.hpp"
 #include "../solvers/v13_cahn_hilliard.hpp"
+#include "../solvers/v15_lbm_porous_electrode.hpp"
+#include "../solvers/v16_phonon_dispersion.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -84,11 +87,11 @@ oracle::AtomSystem build_cabi_md_512(oracle::ForceParams& p) {
 extern "C" {
 
 NS_MAT_API const char* ns_mat_version(void) {
-    return "5.0.0";
+    return "6.0.0";
 }
 
 NS_MAT_API int ns_mat_abi_version(void) {
-    return 5;
+    return 6;
 }
 
 NS_MAT_API int ns_mat_md_step_512(double dt_fs,
@@ -221,6 +224,68 @@ NS_MAT_API int ns_mat_cahn_hilliard_step(int N,
         }
         if (out_free_energy != nullptr) *out_free_energy = st.free_energy;
         if (out_mean_c != nullptr) *out_mean_c = st.mean;
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+NS_MAT_API int ns_mat_lbm_poiseuille(int Nx,
+                                     int Ny,
+                                     double tau,
+                                     double F_body,
+                                     int n_steps,
+                                     double* out_l2_rel_err,
+                                     double* out_mass_rel_err,
+                                     double* out_darcy_k) {
+    if (Nx < 8 || Ny < 8 || n_steps <= 0 ||
+        !std::isfinite(tau) || tau <= 0.5 ||
+        !std::isfinite(F_body) || F_body <= 0.0) {
+        return -1;
+    }
+    try {
+        oracle_v6::LBMParams p{};
+        p.Nx = static_cast<std::size_t>(Nx);
+        p.Ny = static_cast<std::size_t>(Ny);
+        p.tau = tau;
+        p.F_body = F_body;
+        p.rho0 = 1.0;
+        p.check_poiseuille = true;
+
+        const auto solid = v15::build_poiseuille_mask(p.Nx, p.Ny);
+        const auto res = v15::solve_lbm_avx2_omp(p, solid, n_steps);
+        const auto rep = oracle_v6::verify_lbm(p, res);
+        if (!rep.passed) {
+            return -2;
+        }
+        if (out_l2_rel_err != nullptr) *out_l2_rel_err = rep.poiseuille_l2_rel;
+        if (out_mass_rel_err != nullptr) *out_mass_rel_err = rep.mass_rel_err;
+        if (out_darcy_k != nullptr) *out_darcy_k = rep.oracle_darcy_k;
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+NS_MAT_API int ns_mat_phonon_dispersion(int crystal_id,
+                                        int n_qpts,
+                                        double* out_sound_velocity_m_s,
+                                        double* out_band_gap_rad_ps,
+                                        double* out_max_eig_err) {
+    if (crystal_id < 0 || crystal_id > 2 || n_qpts < 2) {
+        return -1;
+    }
+    try {
+        const auto suite = v16::build_phonon_crystal_suite();
+        const auto& p = suite[static_cast<std::size_t>(crystal_id)];
+        const auto res = v16::solve_phonon_dispersion(p, static_cast<std::size_t>(n_qpts));
+        const auto rep = oracle_v6::verify_phonon_dispersion(p, res);
+        if (!rep.passed) {
+            return -2;
+        }
+        if (out_sound_velocity_m_s != nullptr) *out_sound_velocity_m_s = res.sound_velocity_m_s;
+        if (out_band_gap_rad_ps != nullptr) *out_band_gap_rad_ps = res.band_gap_rad_ps;
+        if (out_max_eig_err != nullptr) *out_max_eig_err = rep.max_eigenpair_err;
         return 0;
     } catch (...) {
         return -99;

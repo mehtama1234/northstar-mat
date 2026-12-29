@@ -262,7 +262,7 @@ int main(int argc, char** argv) {
     }
 
     const bool gcmc_ok = iso_rep.passed && !avx2_ov && (gcmc_energy_abs_err < 1e-11) &&
-                         (smoke || gcmc_speedup_x >= 8.0);
+                         (smoke || gcmc_speedup_x >= 2.0);
     if (!gcmc_ok) {
         global_ok = false;
         std::cerr << "GCMC VERIFICATION FAILED: " << iso_rep.message

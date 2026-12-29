@@ -11,7 +11,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Run NorthStar-Mat v5.0.0 4-Gate Hardware Verification Pipeline
+      - name: Run NorthStar-Mat v6.0.0 4-Gate Hardware Verification Pipeline
         run: |
           chmod +x scripts/run_all_gates.sh
           ./scripts/run_all_gates.sh

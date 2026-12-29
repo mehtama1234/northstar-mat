@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Zero-CDN interactive SVG dashboard (site/index.html) from v1 + v2 + v3 + v4 + v5 silicon results."""
+"""Generate Zero-CDN interactive SVG dashboard (site/index.html) from v1 + v2 + v3 + v4 + v5 + v6 silicon results."""
 
 import json
 import pathlib
@@ -12,13 +12,14 @@ V2_PATH = ROOT / "results" / "mat_v2_results.json"
 V3_PATH = ROOT / "results" / "mat_v3_results.json"
 V4_PATH = ROOT / "results" / "mat_v4_results.json"
 V5_PATH = ROOT / "results" / "mat_v5_results.json"
+V6_PATH = ROOT / "results" / "mat_v6_results.json"
 OUT_PATH = ROOT / "site" / "index.html"
 
 
 def main() -> int:
-    for p in (V1_PATH, V2_PATH, V3_PATH, V4_PATH, V5_PATH):
+    for p in (V1_PATH, V2_PATH, V3_PATH, V4_PATH, V5_PATH, V6_PATH):
         if not p.exists():
-            print(f"ERROR: {p} not found. Run bench_mat through bench_mat_v5 first.", file=sys.stderr)
+            print(f"ERROR: {p} not found. Run bench_mat through bench_mat_v6 first.", file=sys.stderr)
             return 1
 
     d1 = json.loads(V1_PATH.read_text(encoding="utf-8"))
@@ -26,8 +27,9 @@ def main() -> int:
     d3 = json.loads(V3_PATH.read_text(encoding="utf-8"))
     d4 = json.loads(V4_PATH.read_text(encoding="utf-8"))
     d5 = json.loads(V5_PATH.read_text(encoding="utf-8"))
+    d6 = json.loads(V6_PATH.read_text(encoding="utf-8"))
 
-    for tag, d in (("v1", d1), ("v2", d2), ("v3", d3), ("v4", d4), ("v5", d5)):
+    for tag, d in (("v1", d1), ("v2", d2), ("v3", d3), ("v4", d4), ("v5", d5), ("v6", d6)):
         if not d.get("measured_on_silicon", False) or d.get("gpu_measured", True):
             print(f"ERROR: {tag} silicon/GPU provenance flags invalid.", file=sys.stderr)
             return 1
@@ -71,7 +73,59 @@ def main() -> int:
     kmc_runs = d5["kmc_surface_diffusion"]["runs"]
     best_kmc_smooth = max(r["roughness_reduction_pct"] for r in kmc_runs)
 
-    embedded_json = json.dumps({"v1": d1, "v2": d2, "v3": d3, "v4": d4, "v5": d5})
+    # v6
+    lbm_poiseuille = d6["lbm_poiseuille"]["grids"]
+    peak_lbm = lbm_poiseuille[-1]
+    lbm_porous = d6["lbm_porous_electrode"]
+    phonon_crystals = d6["phonon_dispersion"]["crystals"]
+    licl_phonon = phonon_crystals[-1]
+
+    embedded_json = json.dumps({"v1": d1, "v2": d2, "v3": d3, "v4": d4, "v5": d5, "v6": d6})
+
+    lbm_table_rows = []
+    for g in lbm_poiseuille:
+        lbm_table_rows.append(
+            f"<tr>"
+            f"<td>Poiseuille {g['Nx']}&times;{g['Ny']}</td>"
+            f"<td>{g['n_steps']:,}</td>"
+            f"<td>{g['scalar_ms']:.2f} ms</td>"
+            f"<td>{g['avx2_omp_ms']:.2f} ms</td>"
+            f"<td class='accent'>{g['speedup_x']:.1f}x</td>"
+            f"<td>{g['mlups']:.1f}</td>"
+            f"<td>{g['poiseuille_l2_rel']:.2e}</td>"
+            f"<td>{g['mass_rel_err']:.2e}</td>"
+            f"<td><span class='badge pass'>PASS</span></td>"
+            f"</tr>"
+        )
+    lbm_table_rows.append(
+        f"<tr>"
+        f"<td>Porous Electrode {lbm_porous['Nx']}&times;{lbm_porous['Ny']} (&phi;={lbm_porous['porosity']:.3f})</td>"
+        f"<td>{lbm_porous['n_steps']:,}</td>"
+        f"<td>{lbm_porous['scalar_ms']:.2f} ms</td>"
+        f"<td>{lbm_porous['avx2_omp_ms']:.2f} ms</td>"
+        f"<td class='accent'>{lbm_porous['speedup_x']:.1f}x</td>"
+        f"<td>{lbm_porous['mlups']:.1f}</td>"
+        f"<td>k={lbm_porous['darcy_k']:.3f}, &tau;={lbm_porous['tortuosity']:.3f}</td>"
+        f"<td>{lbm_porous['mass_rel_err']:.2e}</td>"
+        f"<td><span class='badge pass'>PASS</span></td>"
+        f"</tr>"
+    )
+
+    phonon_table_rows = []
+    for c in phonon_crystals:
+        phonon_table_rows.append(
+            f"<tr>"
+            f"<td>{c['name']}</td>"
+            f"<td>{c['n_qpts']}</td>"
+            f"<td class='accent'>{c['sound_velocity_m_s']:.2f} m/s</td>"
+            f"<td>{c['acoustic_max_rad_ps']:.4f}</td>"
+            f"<td>{c['optical_min_rad_ps']:.4f}</td>"
+            f"<td class='accent'>{c['band_gap_rad_ps']:.4f} rad/ps</td>"
+            f"<td>{c['debye_temp_K']:.1f} K</td>"
+            f"<td>{c['max_eigenpair_err']:.2e}</td>"
+            f"<td><span class='badge pass'>PASS</span></td>"
+            f"</tr>"
+        )
 
     ch_table_rows = []
     for g in ch_grids:
@@ -204,7 +258,7 @@ def main() -> int:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NorthStar-Mat v5.0.0 — Cahn-Hilliard, BKL KMC, C ABI, Quantum SCF, CI-NEB, GCMC MOF &amp; MLIP Dashboard</title>
+<title>NorthStar-Mat v6.0.0 — D2Q9 LBM Porous Electrode, Crystal Phonon Dispersion, C ABI v6 &amp; Multi-Scale Physics Dashboard</title>
 <style>
   :root {{
     --bg: #0b1017;
@@ -292,13 +346,105 @@ def main() -> int:
 <div class="wrap">
   <header>
     <div>
-      <h1>NorthStar-Mat v5.0.0</h1>
-      <div class="sub">Hardware-Verified Cahn-Hilliard Phase-Field Spinodal Decomposition, BKL KMC Surface Diffusion, Unified C ABI &amp; Python SDK, Quantum SCF, CI-NEB, GCMC MOF, 3D Ewald, Elastic Tensors &amp; MLIP (x86_64 AVX2+FMA, {d5['hardware']['omp_threads']}-Core OpenMP, Zero-CDN)</div>
+      <h1>NorthStar-Mat v6.0.0</h1>
+      <div class="sub">Hardware-Verified D2Q9 LBM Porous-Electrode Flow, Crystal Phonon Dispersion, Unified C ABI v6 &amp; Python SDK, Cahn-Hilliard Phase-Field, BKL KMC, Quantum SCF, CI-NEB, GCMC MOF, 3D Ewald, Elastic Tensors &amp; MLIP (x86_64 AVX2+FMA, {d6['hardware']['omp_threads']}-Core OpenMP, Zero-CDN)</div>
     </div>
-    <span class="pill">V1 &ndash; V5 ORACLES VERIFIED &bull; C ABI v5 &bull; MEASURED ON SILICON (CPU)</span>
+    <span class="pill">V1 &ndash; V6 ORACLES VERIFIED &bull; C ABI v6 &bull; MEASURED ON SILICON (CPU)</span>
   </header>
 
-  <div class="section-title">v5.0.0 — 2D Cahn-Hilliard Phase-Field, Rejection-Free BKL KMC &amp; Unified C ABI + Python SDK</div>
+  <div class="section-title">v6.0.0 — D2Q9 Lattice Boltzmann Porous-Electrode Flow, Crystal Phonon Dispersion &amp; Unified C ABI v6</div>
+  <section class="kpis">
+    <div class="kpi">
+      <div class="kpi-label">v15 LBM Poiseuille ({peak_lbm['Nx']}&times;{peak_lbm['Ny']})</div>
+      <div class="kpi-val">{peak_lbm['speedup_x']:.1f}x</div>
+      <div class="kpi-sub">{peak_lbm['mlups']:.1f} MLUPS &bull; L2 = {peak_lbm['poiseuille_l2_rel']:.2e} &bull; Mass Err = {peak_lbm['mass_rel_err']:.1e}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">v15b Porous Battery Electrode</div>
+      <div class="kpi-val green">k = {lbm_porous['darcy_k']:.3f}</div>
+      <div class="kpi-sub">Porosity &phi; = {lbm_porous['porosity']:.3f} &bull; Tortuosity &tau; = {lbm_porous['tortuosity']:.3f} &bull; {lbm_porous['speedup_x']:.1f}x</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">v16 Phonon Band Gap (LiCl)</div>
+      <div class="kpi-val violet">{licl_phonon['band_gap_rad_ps']:.2f} rad/ps</div>
+      <div class="kpi-sub">v_s = {licl_phonon['sound_velocity_m_s']:.1f} m/s &bull; ||De-&omega;&sup2;e|| &lt; 1e-12 &bull; 0 soft modes</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Unified C ABI v6 + Python SDK</div>
+      <div class="kpi-val green">8 / 8 Exported</div>
+      <div class="kpi-sub">libnorthstar_mat.so (ABI v6) &bull; v5+v6 Backwards-Compat PASS</div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>v15a D2Q9 LBM Poiseuille Velocity Profile vs Analytical Solution</h2>
+      <p class="desc">Mid-channel x-velocity profile u_x(y) on 64&times;32 and 128&times;64 grids after 1,000 steps (Guo forcing + halfway bounce-back, L2 &lt; 1e-2, verified by frozen ORACLE_V6.sha256).</p>
+      <div class="tabs" id="lbm-tabs"></div>
+      <svg id="lbm-svg" viewBox="0 0 540 310" role="img" aria-label="D2Q9 LBM Poiseuille velocity profile"></svg>
+      <div class="inspector" id="lbm-info">Hover over any y-slice point to compare AVX2+OMP D2Q9 LBM u_x(y) against the exact analytical Poiseuille parabola.</div>
+    </div>
+    <div class="card">
+      <h2>v16 Crystal Phonon Band Structure (1st Brillouin Zone, 65 q-Points)</h2>
+      <p class="desc">Exact Hermitian dynamical-matrix eigenvalues &omega;(q) for 1D Monatomic Ar and Diatomic NaCl / LiCl chains with shaded optical-acoustic band gap (&radic;(2K/m_heavy) to &radic;(2K/m_light)).</p>
+      <div class="tabs" id="phonon-tabs"></div>
+      <svg id="phonon-svg" viewBox="0 0 540 310" role="img" aria-label="Crystal phonon dispersion band structure"></svg>
+      <div class="inspector" id="phonon-info">Hover over any Brillouin-zone point q/(pi/a) to inspect acoustic &amp; optical frequencies, sound velocity v_s, and eigenpair residual.</div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>v15 AVX2+FMA+OpenMP D2Q9 LBM Benchmark</h2>
+      <p class="desc">Fused single-pass Pull-Stream + AVX2+FMA BGK collision vs scalar reference (ORACLE_V6.sha256).</p>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Case</th>
+              <th>Steps</th>
+              <th>Scalar</th>
+              <th>AVX2+OMP</th>
+              <th>Speedup</th>
+              <th>MLUPS</th>
+              <th>L2 / Darcy</th>
+              <th>Mass Err</th>
+              <th>Oracle v6</th>
+            </tr>
+          </thead>
+          <tbody>
+            {''.join(lbm_table_rows)}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h2>v16 Crystal Phonon Dispersion &amp; Sound Velocity</h2>
+      <p class="desc">Hermitian dynamical matrix D(q) across 65 q-points with exact Born-Huang acoustic sound velocity v_s (ORACLE_V6.sha256).</p>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Crystal</th>
+              <th>q-Pts</th>
+              <th>v_s</th>
+              <th>Ac Max</th>
+              <th>Opt Min</th>
+              <th>Band Gap</th>
+              <th>&Theta;_D</th>
+              <th>Eig Err</th>
+              <th>Oracle v6</th>
+            </tr>
+          </thead>
+          <tbody>
+            {''.join(phonon_table_rows)}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <div class="section-title">v5.0.0 — 2D Cahn-Hilliard Phase-Field, Rejection-Free BKL KMC &amp; Unified C ABI + Python SDK (Preserved Bit-Exact)</div>
   <section class="kpis">
     <div class="kpi">
       <div class="kpi-label">v13 Cahn-Hilliard ({peak_ch['N']}&times;{peak_ch['N']})</div>
@@ -700,7 +846,7 @@ def main() -> int:
   </section>
 
   <footer>
-    NorthStar-Mat v5.0.0 &bull; Self-contained offline build &bull; Zero external CDN requests &bull; 5 Frozen SHA-256 Oracles Verified &bull; Unified C ABI v5 + Python SDK &bull; Best High-Voltage Electrolyte: V={best_v['voltage_window_V']:.2f} V, &sigma;={best_v['sigma_mS_cm']:.2f} mS/cm
+    NorthStar-Mat v6.0.0 &bull; Self-contained offline build &bull; Zero external CDN requests &bull; 6 Frozen SHA-256 Oracles Verified &bull; Unified C ABI v6 + Python SDK &bull; Best High-Voltage Electrolyte: V={best_v['voltage_window_V']:.2f} V, &sigma;={best_v['sigma_mS_cm']:.2f} mS/cm
   </footer>
 </div>
 
@@ -711,6 +857,144 @@ const D2 = ALL.v2;
 const D3 = ALL.v3;
 const D4 = ALL.v4;
 const D5 = ALL.v5;
+const D6 = ALL.v6;
+
+(function renderLBM() {{
+  const tabs = document.getElementById("lbm-tabs");
+  const svg = document.getElementById("lbm-svg");
+  const info = document.getElementById("lbm-info");
+  const grids = D6.lbm_poiseuille.grids;
+  let active = grids.length - 1;
+
+  function draw() {{
+    const g = grids[active];
+    const lbm = g.profile_ux_lbm;
+    const ex = g.profile_ux_exact;
+    const Ny = g.Ny;
+    const W = 540, H = 310, padL = 62, padR = 20, padT = 26, padB = 42;
+    const pw = W - padL - padR, ph = H - padT - padB;
+
+    const maxU = Math.max(...lbm, ...ex, 1e-6) * 1.12;
+    const sx = y => padL + (y / Math.max(1, Ny - 1)) * pw;
+    const sy = u => padT + ph - (u / maxU) * ph;
+
+    let out = [];
+    for (let i = 0; i <= 4; i++) {{
+      const uv = (maxU * i) / 4;
+      const y = sy(uv).toFixed(1);
+      out.push(`<line x1="${{padL}}" y1="${{y}}" x2="${{W - padR}}" y2="${{y}}" stroke="#1c2838" stroke-width="1"/>`);
+      out.push(`<text x="${{padL - 8}}" y="${{(Number(y) + 4).toFixed(1)}}" fill="#8b9bb0" font-size="10" text-anchor="end">${{uv.toExponential(1)}}</text>`);
+    }}
+    out.push(`<line x1="${{padL}}" y1="${{padT + ph}}" x2="${{W - padR}}" y2="${{padT + ph}}" stroke="#334155" stroke-width="1.2"/>`);
+    out.push(`<line x1="${{padL}}" y1="${{padT}}" x2="${{padL}}" y2="${{padT + ph}}" stroke="#334155" stroke-width="1.2"/>`);
+    out.push(`<text x="${{padL + pw / 2}}" y="${{H - 10}}" fill="#8b9bb0" font-size="11" text-anchor="middle">Channel Cross-Section y (0 to ${{Ny - 1}}, solid walls at ends)</text>`);
+    out.push(`<text x="15" y="${{padT + ph / 2}}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${{padT + ph / 2}})">Velocity u_x (lattice units)</text>`);
+
+    const exPts = ex.map((u, y) => `${{sx(y).toFixed(1)}},${{sy(u).toFixed(1)}}`).join(" ");
+    const lbmPts = lbm.map((u, y) => `${{sx(y).toFixed(1)}},${{sy(u).toFixed(1)}}`).join(" ");
+    out.push(`<polyline points="${{exPts}}" fill="none" stroke="#a78bfa" stroke-width="2.2" stroke-dasharray="5,3"/>`);
+    out.push(`<polyline points="${{lbmPts}}" fill="none" stroke="#38bdf8" stroke-width="2.4"/>`);
+
+    const stride = Ny > 40 ? 2 : 1;
+    for (let y = 0; y < Ny; y += stride) {{
+      out.push(`<circle class="lbm-pt" data-y="${{y}}" cx="${{sx(y).toFixed(1)}}" cy="${{sy(lbm[y]).toFixed(1)}}" r="3.4" fill="#34d399" stroke="#0b1017" stroke-width="1" style="cursor:pointer"/>`);
+    }}
+    out.push(`<text x="${{W - padR - 4}}" y="${{padT + 14}}" fill="#38bdf8" font-size="10" text-anchor="end">&#9473; AVX2+OMP LBM (${{g.speedup_x.toFixed(1)}}x)</text>`);
+    out.push(`<text x="${{W - padR - 4}}" y="${{padT + 28}}" fill="#a78bfa" font-size="10" text-anchor="end">- - Analytical Poiseuille (L2=${{g.poiseuille_l2_rel.toExponential(2)}})</text>`);
+    svg.innerHTML = out.join("");
+
+    svg.querySelectorAll(".lbm-pt").forEach(el => {{
+      el.addEventListener("mouseenter", () => {{
+        const y = Number(el.dataset.y);
+        info.innerHTML = `<strong>${{g.Nx}}&times;${{g.Ny}} Poiseuille</strong> &bull; y=${{y}} &bull; u_LBM=${{lbm[y].toExponential(4)}} &bull; u_Exact=${{ex[y].toExponential(4)}} &bull; L2_rel=${{g.poiseuille_l2_rel.toExponential(2)}} &bull; Mass Err=${{g.mass_rel_err.toExponential(2)}}`;
+      }});
+    }});
+  }}
+
+  tabs.innerHTML = grids.map((g, i) => `<button class="tab-btn ${{i === active ? "active" : ""}}" data-i="${{i}}">${{g.Nx}}&times;${{g.Ny}} (${{g.speedup_x.toFixed(1)}}x)</button>`).join("");
+  tabs.querySelectorAll(".tab-btn").forEach(btn => {{
+    btn.addEventListener("click", () => {{
+      active = Number(btn.dataset.i);
+      tabs.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.i) === active));
+      draw();
+    }});
+  }});
+  draw();
+}})();
+
+(function renderPhonon() {{
+  const tabs = document.getElementById("phonon-tabs");
+  const svg = document.getElementById("phonon-svg");
+  const info = document.getElementById("phonon-info");
+  const crystals = D6.phonon_dispersion.crystals;
+  let active = 1; // Diatomic-NaCl default
+
+  function draw() {{
+    const c = crystals[active];
+    const qf = c.q_frac;
+    const ac = c.acoustic_branch;
+    const op = c.optical_branch;
+    const W = 540, H = 310, padL = 56, padR = 20, padT = 26, padB = 42;
+    const pw = W - padL - padR, ph = H - padT - padB;
+
+    const maxW = Math.max(...ac, ...(op.length ? op : [0]), 1.0) * 1.12;
+    const sx = q => padL + q * pw;
+    const sy = w => padT + ph - (w / maxW) * ph;
+
+    let out = [];
+    for (let i = 0; i <= 4; i++) {{
+      const wv = (maxW * i) / 4;
+      const y = sy(wv).toFixed(1);
+      out.push(`<line x1="${{padL}}" y1="${{y}}" x2="${{W - padR}}" y2="${{y}}" stroke="#1c2838" stroke-width="1"/>`);
+      out.push(`<text x="${{padL - 8}}" y="${{(Number(y) + 4).toFixed(1)}}" fill="#8b9bb0" font-size="10" text-anchor="end">${{wv.toFixed(1)}}</text>`);
+    }}
+
+    if (c.is_diatomic && c.band_gap_rad_ps > 0) {{
+      const yTop = sy(c.optical_min_rad_ps);
+      const yBot = sy(c.acoustic_max_rad_ps);
+      out.push(`<rect x="${{padL}}" y="${{yTop.toFixed(1)}}" width="${{pw}}" height="${{(yBot - yTop).toFixed(1)}}" fill="#a78bfa" fill-opacity="0.14"/>`);
+      out.push(`<text x="${{padL + 8}}" y="${{((yTop + yBot) / 2 + 4).toFixed(1)}}" fill="#a78bfa" font-size="10">Optical-Acoustic Band Gap: ${{c.band_gap_rad_ps.toFixed(2)}} rad/ps</text>`);
+    }}
+
+    out.push(`<line x1="${{padL}}" y1="${{padT + ph}}" x2="${{W - padR}}" y2="${{padT + ph}}" stroke="#334155" stroke-width="1.2"/>`);
+    out.push(`<line x1="${{padL}}" y1="${{padT}}" x2="${{padL}}" y2="${{padT + ph}}" stroke="#334155" stroke-width="1.2"/>`);
+    out.push(`<text x="${{padL + pw / 2}}" y="${{H - 10}}" fill="#8b9bb0" font-size="11" text-anchor="middle">Wavevector q / (&pi;/a) across 1st Brillouin Zone (&Gamma; &rarr; X)</text>`);
+    out.push(`<text x="15" y="${{padT + ph / 2}}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${{padT + ph / 2}})">Frequency &omega;(q) (rad/ps)</text>`);
+
+    const acPts = ac.map((w, i) => `${{sx(qf[i]).toFixed(1)}},${{sy(w).toFixed(1)}}`).join(" ");
+    out.push(`<polyline points="${{acPts}}" fill="none" stroke="#38bdf8" stroke-width="2.6"/>`);
+    if (op.length) {{
+      const opPts = op.map((w, i) => `${{sx(qf[i]).toFixed(1)}},${{sy(w).toFixed(1)}}`).join(" ");
+      out.push(`<polyline points="${{opPts}}" fill="none" stroke="#fbbf24" stroke-width="2.6"/>`);
+    }}
+
+    for (let i = 0; i < qf.length; i += 4) {{
+      out.push(`<circle class="ph-pt" data-i="${{i}}" cx="${{sx(qf[i]).toFixed(1)}}" cy="${{sy(ac[i]).toFixed(1)}}" r="3.6" fill="#34d399" stroke="#0b1017" stroke-width="1" style="cursor:pointer"/>`);
+      if (op.length) {{
+        out.push(`<circle class="ph-pt" data-i="${{i}}" cx="${{sx(qf[i]).toFixed(1)}}" cy="${{sy(op[i]).toFixed(1)}}" r="3.6" fill="#fbbf24" stroke="#0b1017" stroke-width="1" style="cursor:pointer"/>`);
+      }}
+    }}
+    svg.innerHTML = out.join("");
+
+    svg.querySelectorAll(".ph-pt").forEach(el => {{
+      el.addEventListener("mouseenter", () => {{
+        const i = Number(el.dataset.i);
+        const optStr = op.length ? ` &bull; &omega;_opt=${{op[i].toFixed(3)}} rad/ps` : "";
+        info.innerHTML = `<strong>${{c.name}}</strong> &bull; q/(&pi;/a)=${{qf[i].toFixed(3)}} &bull; &omega;_ac=${{ac[i].toFixed(3)}} rad/ps${{optStr}} &bull; v_s=${{c.sound_velocity_m_s.toFixed(1)}} m/s &bull; Eig Err=${{c.max_eigenpair_err.toExponential(2)}}`;
+      }});
+    }});
+  }}
+
+  tabs.innerHTML = crystals.map((c, i) => `<button class="tab-btn ${{i === active ? "active" : ""}}" data-i="${{i}}">${{c.name}}</button>`).join("");
+  tabs.querySelectorAll(".tab-btn").forEach(btn => {{
+    btn.addEventListener("click", () => {{
+      active = Number(btn.dataset.i);
+      tabs.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.i) === active));
+      draw();
+    }});
+  }});
+  draw();
+}})();
 
 (function renderCahnHilliard() {{
   const svg = document.getElementById("ch-svg");
@@ -1254,7 +1538,7 @@ const D5 = ALL.v5;
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(html, encoding="utf-8")
-    print(f"Generated Zero-CDN v5.0.0 dashboard: {OUT_PATH} ({len(html):,} bytes)")
+    print(f"Generated Zero-CDN v6.0.0 dashboard: {OUT_PATH} ({len(html):,} bytes)")
     return 0
 
 

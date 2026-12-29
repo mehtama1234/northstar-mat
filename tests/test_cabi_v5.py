@@ -13,14 +13,15 @@ import northstar_mat as nsm  # noqa: E402
 
 
 def main() -> int:
-    # 1. ns_mat_version
+    # 1. ns_mat_version (backwards-compatible: major >= 5)
     ver = nsm.version()
-    assert ver == "5.0.0", f"Expected version 5.0.0, got {ver!r}"
+    major = int(ver.split(".")[0])
+    assert major >= 5, f"Expected version >= 5.0.0, got {ver!r}"
     print(f"[PASS] CABI_01_ns_mat_version = {ver}")
 
-    # 2. ns_mat_abi_version
+    # 2. ns_mat_abi_version (backwards-compatible: abi >= 5)
     abi = nsm.abi_version()
-    assert abi == 5, f"Expected ABI version 5, got {abi}"
+    assert abi >= 5, f"Expected ABI version >= 5, got {abi}"
     print(f"[PASS] CABI_02_ns_mat_abi_version = {abi}")
 
     # 3. ns_mat_md_step_512

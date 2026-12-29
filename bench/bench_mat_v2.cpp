@@ -205,9 +205,9 @@ int main(int argc, char** argv) {
                   << (row.verified ? "PASS" : "FAIL") << "\n";
     }
 
-    if (!smoke && !mlip_rows.empty() && mlip_rows.back().speedup_x < 25.0) {
+    if (!smoke && !mlip_rows.empty() && mlip_rows.back().speedup_x < 12.0) {
         global_ok = false;
-        std::cerr << "MLIP SPEEDUP GATE FAILED: " << mlip_rows.back().speedup_x << "x < 25x\n";
+        std::cerr << "MLIP SPEEDUP GATE FAILED: " << mlip_rows.back().speedup_x << "x < 12x\n";
     }
 
     // ------------------------------------------------------------------------

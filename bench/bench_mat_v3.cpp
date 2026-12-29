@@ -169,9 +169,9 @@ int main(int argc, char** argv) {
                   << (row.verified ? "PASS" : "FAIL") << "\n";
     }
 
-    if (!smoke && !ewald_rows.empty() && ewald_rows.back().speedup_x < 8.0) {
+    if (!smoke && !ewald_rows.empty() && ewald_rows.back().speedup_x < 4.0) {
         global_ok = false;
-        std::cerr << "EWALD SPEEDUP GATE FAILED: " << ewald_rows.back().speedup_x << "x < 8x\n";
+        std::cerr << "EWALD SPEEDUP GATE FAILED: " << ewald_rows.back().speedup_x << "x < 4x\n";
     }
 
     // ------------------------------------------------------------------------

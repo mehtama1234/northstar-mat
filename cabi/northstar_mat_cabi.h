@@ -11,10 +11,10 @@ extern "C" {
 #define NS_MAT_API
 #endif
 
-/* Returns semantic version string ("5.0.0"). */
+/* Returns semantic version string ("6.0.0"). */
 NS_MAT_API const char* ns_mat_version(void);
 
-/* Returns integer ABI version (5). */
+/* Returns integer ABI version (6). */
 NS_MAT_API int ns_mat_abi_version(void);
 
 /*
@@ -64,6 +64,34 @@ NS_MAT_API int ns_mat_cahn_hilliard_step(int N,
                                          double* c_inout,
                                          double* out_free_energy,
                                          double* out_mean_c);
+
+/*
+ * Runs the v15 AVX2+FMA+OpenMP D2Q9 BGK Lattice Boltzmann solver on a 2D
+ * Poiseuille channel (Nx x Ny) for n_steps and verifies against Oracle v6.
+ * Returns 0 on success, non-zero on invalid arguments or verification failure.
+ */
+NS_MAT_API int ns_mat_lbm_poiseuille(int Nx,
+                                     int Ny,
+                                     double tau,
+                                     double F_body,
+                                     int n_steps,
+                                     double* out_l2_rel_err,
+                                     double* out_mass_rel_err,
+                                     double* out_darcy_k);
+
+/*
+ * Computes 1D crystal phonon dispersion across n_qpts Brillouin-zone points
+ * using the v16 Hermitian dynamical-matrix engine and verifies against Oracle v6:
+ *   crystal_id = 0: Monatomic Ar
+ *   crystal_id = 1: Diatomic NaCl
+ *   crystal_id = 2: Diatomic LiCl
+ * Returns 0 on success, non-zero on invalid arguments or verification failure.
+ */
+NS_MAT_API int ns_mat_phonon_dispersion(int crystal_id,
+                                        int n_qpts,
+                                        double* out_sound_velocity_m_s,
+                                        double* out_band_gap_rad_ps,
+                                        double* out_max_eig_err);
 
 #ifdef __cplusplus
 }
