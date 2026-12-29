@@ -1,0 +1,88 @@
+{
+  "project": "NorthStar-Mat",
+  "version": "5.0.0",
+  "measured_on_silicon": true,
+  "gpu_measured": false,
+  "hardware": {
+    "arch": "x86_64",
+    "isa": "AVX2+FMA",
+    "omp_threads": 4
+  },
+  "all_gates_verified": true,
+  "cahn_hilliard": {
+    "all_verified": true,
+    "grids": [
+      {
+        "N": 64,
+        "n_steps": 200,
+        "dt": 0.08,
+        "scalar_ms": 284.93024,
+        "avx2_omp_ms": 18.810522,
+        "speedup_x": 15.1473861278,
+        "initial_free_energy": 1029.12691443,
+        "final_free_energy": 981.978345827,
+        "max_mass_err": 9.74172592637e-18,
+        "max_energy_increase": 0,
+        "mu_linf_err": 0,
+        "scalar_vs_avx2_linf": 4.99600361081e-16,
+        "initial_variance": 0.000827302126039,
+        "final_variance": 0.0459774771024,
+        "energy_trace": [1029.12691443, 1023.88521127, 1023.78092971, 1023.58229788, 1023.1851097, 1022.38179902, 1020.75688573, 1017.51381152, 1011.26408682, 1000.0200755, 981.978345827],
+        "oracle_verified": true
+      },
+      {
+        "N": 128,
+        "n_steps": 200,
+        "dt": 0.08,
+        "scalar_ms": 1186.954255,
+        "avx2_omp_ms": 40.859879,
+        "speedup_x": 29.0493825251,
+        "initial_free_energy": 4116.85626702,
+        "final_free_energy": 3925.52084315,
+        "max_mass_err": 4.61791774931e-18,
+        "max_energy_increase": 0,
+        "mu_linf_err": 0,
+        "scalar_vs_avx2_linf": 4.4408920985e-16,
+        "initial_variance": 0.000846368257181,
+        "final_variance": 0.0464702985208,
+        "energy_trace": [4116.85626702, 4095.54412872, 4095.12046056, 4094.31520953, 4092.70447977, 4089.4457795, 4082.85359712, 4069.69667019, 4044.34137247, 3998.72413462, 3925.52084315],
+        "oracle_verified": true
+      }
+    ]
+  },
+  "kmc_surface_diffusion": {
+    "all_verified": true,
+    "runs": [
+      {
+        "temperature_K": 350,
+        "L": 32,
+        "num_events": 50000,
+        "initial_atoms": 256,
+        "final_atoms": 256,
+        "runtime_ms": 9.77319,
+        "total_time_s": 0.301710779522,
+        "oracle_total_rate": 13255859.8113,
+        "total_rate_rel_err": 8.43089098289e-16,
+        "initial_roughness": 2.9921875,
+        "final_roughness": 0.671875,
+        "roughness_reduction_pct": 77.545691906,
+        "oracle_verified": true
+      },
+      {
+        "temperature_K": 550,
+        "L": 32,
+        "num_events": 50000,
+        "initial_atoms": 256,
+        "final_atoms": 256,
+        "runtime_ms": 9.661854,
+        "total_time_s": 2.34040116133e-05,
+        "oracle_total_rate": 3346548533.78,
+        "total_rate_rel_err": 2.27978003434e-15,
+        "initial_roughness": 2.9921875,
+        "final_roughness": 0.7890625,
+        "roughness_reduction_pct": 73.6292428198,
+        "oracle_verified": true
+      }
+    ]
+  }
+}

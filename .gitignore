@@ -1,4 +1,5 @@
 build/
+lib/*.so
 *.o
 *.a
 *.so

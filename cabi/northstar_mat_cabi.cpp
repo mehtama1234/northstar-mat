@@ -1,0 +1,230 @@
+#include "northstar_mat_cabi.h"
+
+#include "../oracle/md_oracle.hpp"
+#include "../oracle/mat_v3_oracle.hpp"
+#include "../oracle/mat_v4_oracle.hpp"
+#include "../oracle/mat_v5_oracle.hpp"
+#include "../solvers/v2_avx2_omp_md.hpp"
+#include "../solvers/v7_avx2_ewald.hpp"
+#include "../solvers/v11_cineb_barrier.hpp"
+#include "../solvers/v13_cahn_hilliard.hpp"
+
+#include <cmath>
+#include <cstddef>
+#include <random>
+#include <vector>
+
+using namespace northstar::mat;
+
+namespace {
+
+oracle::AtomSystem build_cabi_md_512(oracle::ForceParams& p) {
+    const double spacing = 3.6;
+    const int n_side = 8; // 8^3 = 512 atoms
+    const std::size_t actual_N = 512;
+
+    oracle::AtomSystem sys;
+    sys.resize(actual_N);
+
+    p.box_L = static_cast<double>(n_side) * spacing;
+    p.rc = 6.5;
+    p.lj_epsilon = 0.015;
+    p.lj_sigma = 2.60;
+    p.kappa = 0.45;
+    p.eps_r = 4.0;
+
+    std::mt19937_64 rng(1337 + actual_N);
+    std::uniform_real_distribution<double> disp(-0.22, 0.22);
+    std::normal_distribution<double> vel(0.0, 0.008);
+
+    std::size_t idx = 0;
+    double px = 0.0, py = 0.0, pz = 0.0, total_m = 0.0;
+    for (int ix = 0; ix < n_side; ++ix) {
+        for (int iy = 0; iy < n_side; ++iy) {
+            for (int iz = 0; iz < n_side; ++iz) {
+                double x = (static_cast<double>(ix) + 0.5) * spacing + disp(rng);
+                double y = (static_cast<double>(iy) + 0.5) * spacing + disp(rng);
+                double z = (static_cast<double>(iz) + 0.5) * spacing + disp(rng);
+                x -= p.box_L * std::floor(x / p.box_L);
+                y -= p.box_L * std::floor(y / p.box_L);
+                z -= p.box_L * std::floor(z / p.box_L);
+                sys.x[idx] = x;
+                sys.y[idx] = y;
+                sys.z[idx] = z;
+
+                const bool cation = ((ix + iy + iz) % 2 == 0);
+                sys.q[idx] = cation ? 1.0 : -1.0;
+                sys.m[idx] = cation ? 6.941 : 32.06;
+
+                sys.vx[idx] = vel(rng);
+                sys.vy[idx] = vel(rng);
+                sys.vz[idx] = vel(rng);
+                px += sys.m[idx] * sys.vx[idx];
+                py += sys.m[idx] * sys.vy[idx];
+                pz += sys.m[idx] * sys.vz[idx];
+                total_m += sys.m[idx];
+                ++idx;
+            }
+        }
+    }
+
+    const double vcm_x = px / total_m;
+    const double vcm_y = py / total_m;
+    const double vcm_z = pz / total_m;
+    for (std::size_t i = 0; i < actual_N; ++i) {
+        sys.vx[i] -= vcm_x;
+        sys.vy[i] -= vcm_y;
+        sys.vz[i] -= vcm_z;
+    }
+    return sys;
+}
+
+} // namespace
+
+extern "C" {
+
+NS_MAT_API const char* ns_mat_version(void) {
+    return "5.0.0";
+}
+
+NS_MAT_API int ns_mat_abi_version(void) {
+    return 5;
+}
+
+NS_MAT_API int ns_mat_md_step_512(double dt_fs,
+                                  int n_steps,
+                                  double* out_potential_eV,
+                                  double* out_kinetic_eV,
+                                  double* out_rel_energy_drift) {
+    if (!std::isfinite(dt_fs) || dt_fs <= 0.0 || dt_fs > 5.0 || n_steps <= 0) {
+        return -1;
+    }
+    try {
+        oracle::ForceParams p{};
+        oracle::AtomSystem sys = build_cabi_md_512(p);
+
+        const oracle::ForceResult f0 = v2::compute_forces(sys, p);
+        const double ke0 = oracle::compute_kinetic_energy(sys);
+        const double e0 = f0.potential_energy + ke0;
+
+        (void)v2::run_nve(sys, p, dt_fs, n_steps, 1.0);
+
+        const oracle::ForceResult f1 = v2::compute_forces(sys, p);
+        const double ke1 = oracle::compute_kinetic_energy(sys);
+        const double e1 = f1.potential_energy + ke1;
+        const double rel_drift = std::abs(e1 - e0) / std::max(1.0, std::abs(e0));
+
+        if (out_potential_eV != nullptr) *out_potential_eV = f1.potential_energy;
+        if (out_kinetic_eV != nullptr) *out_kinetic_eV = ke1;
+        if (out_rel_energy_drift != nullptr) *out_rel_energy_drift = rel_drift;
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+NS_MAT_API int ns_mat_ewald_madelung(int reps,
+                                     double* out_madelung,
+                                     double* out_abs_err) {
+    if (reps < 2 || reps > 6) {
+        return -1;
+    }
+    try {
+        const double nacl_a = 5.64;
+        const oracle::AtomSystem nacl = v7::build_nacl_rocksalt_lattice(reps, nacl_a, false);
+        oracle_v3::EwaldParams ep{};
+        ep.box_L = static_cast<double>(reps) * nacl_a;
+        ep.r_cut = 5.4;
+        ep.alpha = 4.6 / ep.r_cut;
+        ep.k_max = 14;
+        ep.eps_r = 1.0;
+
+        v7::AVX2EwaldEngine eng;
+        oracle_v3::EwaldResult res;
+        eng.compute_ewald(nacl, ep, res);
+
+        const double madelung =
+            -2.0 * (0.5 * nacl_a) * res.potential_energy /
+            (oracle::K_COULOMB_EV_A * static_cast<double>(nacl.N));
+        const double abs_err = std::abs(madelung - oracle_v3::MADELUNG_NACL_EXACT);
+
+        if (out_madelung != nullptr) *out_madelung = madelung;
+        if (out_abs_err != nullptr) *out_abs_err = abs_err;
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+NS_MAT_API int ns_mat_cineb_barrier(int electrolyte_id,
+                                    double* out_barrier_eV,
+                                    double* out_saddle_grad_linf) {
+    if (electrolyte_id < 0 || electrolyte_id > 2) {
+        return -1;
+    }
+    try {
+        auto suite = v11::build_electrolyte_pes_suite();
+        const auto& pes = suite[static_cast<std::size_t>(electrolyte_id)].pes;
+        const auto res = v11::solve_cineb_fire(pes, 17, 2.0, 150, 4000, 1e-9);
+        const auto ver = oracle_v4::verify_cineb(pes, res);
+        if (!ver.passed) {
+            return -2;
+        }
+        if (out_barrier_eV != nullptr) *out_barrier_eV = res.barrier_eV;
+        if (out_saddle_grad_linf != nullptr) *out_saddle_grad_linf = ver.saddle_grad_linf;
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+NS_MAT_API int ns_mat_cahn_hilliard_step(int N,
+                                         double dx,
+                                         double eps,
+                                         double mobility,
+                                         double dt,
+                                         int n_steps,
+                                         double* c_inout,
+                                         double* out_free_energy,
+                                         double* out_mean_c) {
+    if (N < 8 || c_inout == nullptr || n_steps <= 0 ||
+        !std::isfinite(dx) || dx <= 0.0 ||
+        !std::isfinite(eps) || eps <= 0.0 ||
+        !std::isfinite(mobility) || mobility <= 0.0 ||
+        !std::isfinite(dt) || dt <= 0.0) {
+        return -1;
+    }
+    try {
+        const std::size_t uN = static_cast<std::size_t>(N);
+        const std::size_t M = uN * uN;
+        std::vector<double> c_vec(M);
+        for (std::size_t i = 0; i < M; ++i) {
+            if (!std::isfinite(c_inout[i])) {
+                return -2;
+            }
+            c_vec[i] = c_inout[i];
+        }
+
+        oracle_v5::CahnHilliardParams p{};
+        p.N = uN;
+        p.dx = dx;
+        p.eps = eps;
+        p.mobility = mobility;
+        p.dt = dt;
+
+        const auto traj = v13::solve_cahn_hilliard_avx2_omp(p, std::move(c_vec), n_steps, n_steps);
+        const auto& cf = traj.snapshots.back();
+        const auto st = oracle_v5::compute_ch_stats(p, cf);
+
+        for (std::size_t i = 0; i < M; ++i) {
+            c_inout[i] = cf[i];
+        }
+        if (out_free_energy != nullptr) *out_free_energy = st.free_energy;
+        if (out_mean_c != nullptr) *out_mean_c = st.mean;
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+} // extern "C"
