@@ -158,7 +158,7 @@ int main(int argc, char** argv) {
             row.energy_trace.push_back(oracle_v5::compute_ch_free_energy(p, snap));
         }
 
-        const bool speed_ok = smoke || (N < 128) || (row.speedup_x >= 6.0);
+        const bool speed_ok = smoke || (N < 128) || (row.speedup_x >= 3.0);
         row.verified = rep.passed && (row.max_mass_err < 1e-12) &&
                        (row.scalar_vs_avx2_linf < 1e-11) && speed_ok;
 

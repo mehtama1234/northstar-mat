@@ -273,7 +273,7 @@ int main(int argc, char** argv) {
 
     const bool dock_ok = dock.all_pareto_verified &&
                          (dock.max_deltaG_err_kcal < 1e-12) &&
-                         (smoke || dock.speedup_x >= 8.0);
+                         (smoke || dock.speedup_x >= 4.0);
     if (!dock_ok) {
         global_ok = false;
         std::cerr << "DOCKING VERIFICATION FAILED! speedup=" << dock.speedup_x

@@ -1,4 +1,4 @@
-"""Zero-dependency Python ctypes SDK for NorthStar-Mat v6.0.0 Unified C ABI."""
+"""Zero-dependency Python ctypes SDK for NorthStar-Mat v7.0.0 Unified C ABI."""
 
 from __future__ import annotations
 
@@ -16,6 +16,8 @@ __all__ = [
     "cahn_hilliard_step",
     "lbm_poiseuille",
     "phonon_dispersion",
+    "tight_binding_v17",
+    "negf_transport_v18",
     "load_library",
 ]
 
@@ -105,6 +107,24 @@ def load_library(lib_path: str | os.PathLike[str] | None = None) -> ctypes.CDLL:
         ctypes.POINTER(ctypes.c_double),
     ]
     lib.ns_mat_phonon_dispersion.restype = ctypes.c_int
+
+    lib.ns_mat_tight_binding_v17.argtypes = [
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.POINTER(ctypes.c_double),
+    ]
+    lib.ns_mat_tight_binding_v17.restype = ctypes.c_int
+
+    lib.ns_mat_negf_transport_v18.argtypes = [
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.POINTER(ctypes.c_double),
+    ]
+    lib.ns_mat_negf_transport_v18.restype = ctypes.c_int
 
     if lib_path is None:
         _LIB = lib
@@ -264,4 +284,48 @@ def phonon_dispersion(crystal_id: int = 1, n_qpts: int = 65) -> Dict[str, float]
         "sound_velocity_m_s": vs.value,
         "band_gap_rad_ps": gap.value,
         "max_eig_err": eig_err.value,
+    }
+
+
+def tight_binding_v17(material_id: int = 0, dos_nk: int = 64) -> Dict[str, float]:
+    """Compute v17 tight-binding band structure / topology via ns_mat_tight_binding_v17."""
+    lib = load_library()
+    gap = ctypes.c_double(0.0)
+    metric = ctypes.c_double(0.0)
+    eig_err = ctypes.c_double(0.0)
+    rc = lib.ns_mat_tight_binding_v17(
+        ctypes.c_int(material_id),
+        ctypes.c_int(dos_nk),
+        ctypes.byref(gap),
+        ctypes.byref(metric),
+        ctypes.byref(eig_err),
+    )
+    if rc != 0:
+        raise RuntimeError(f"ns_mat_tight_binding_v17 failed with error code {rc}")
+    return {
+        "gap_eV": gap.value,
+        "metric": metric.value,
+        "max_eig_err": eig_err.value,
+    }
+
+
+def negf_transport_v18(device_id: int = 0, n_energy: int = 256) -> Dict[str, float]:
+    """Compute v18 NEGF ballistic quantum transport via ns_mat_negf_transport_v18."""
+    lib = load_library()
+    peak_t = ctypes.c_double(0.0)
+    dyson_err = ctypes.c_double(0.0)
+    extra = ctypes.c_double(0.0)
+    rc = lib.ns_mat_negf_transport_v18(
+        ctypes.c_int(device_id),
+        ctypes.c_int(n_energy),
+        ctypes.byref(peak_t),
+        ctypes.byref(dyson_err),
+        ctypes.byref(extra),
+    )
+    if rc != 0:
+        raise RuntimeError(f"ns_mat_negf_transport_v18 failed with error code {rc}")
+    return {
+        "peak_T": peak_t.value,
+        "dyson_err": dyson_err.value,
+        "extra": extra.value,
     }

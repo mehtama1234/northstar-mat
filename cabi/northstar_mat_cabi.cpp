@@ -5,12 +5,15 @@
 #include "../oracle/mat_v4_oracle.hpp"
 #include "../oracle/mat_v5_oracle.hpp"
 #include "../oracle/mat_v6_oracle.hpp"
+#include "../oracle/mat_v7_oracle.hpp"
 #include "../solvers/v2_avx2_omp_md.hpp"
 #include "../solvers/v7_avx2_ewald.hpp"
 #include "../solvers/v11_cineb_barrier.hpp"
 #include "../solvers/v13_cahn_hilliard.hpp"
 #include "../solvers/v15_lbm_porous_electrode.hpp"
 #include "../solvers/v16_phonon_dispersion.hpp"
+#include "../solvers/v17_tight_binding_dos.hpp"
+#include "../solvers/v18_negf_transport.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -87,11 +90,11 @@ oracle::AtomSystem build_cabi_md_512(oracle::ForceParams& p) {
 extern "C" {
 
 NS_MAT_API const char* ns_mat_version(void) {
-    return "6.0.0";
+    return "7.0.0";
 }
 
 NS_MAT_API int ns_mat_abi_version(void) {
-    return 6;
+    return 7;
 }
 
 NS_MAT_API int ns_mat_md_step_512(double dt_fs,
@@ -286,6 +289,101 @@ NS_MAT_API int ns_mat_phonon_dispersion(int crystal_id,
         if (out_sound_velocity_m_s != nullptr) *out_sound_velocity_m_s = res.sound_velocity_m_s;
         if (out_band_gap_rad_ps != nullptr) *out_band_gap_rad_ps = res.band_gap_rad_ps;
         if (out_max_eig_err != nullptr) *out_max_eig_err = rep.max_eigenpair_err;
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+NS_MAT_API int ns_mat_tight_binding_v17(int material_id,
+                                        int dos_nk,
+                                        double* out_gap_eV,
+                                        double* out_metric,
+                                        double* out_max_eig_err) {
+    if (material_id < 0 || material_id > 3 || dos_nk < 4 || dos_nk > 512) {
+        return -1;
+    }
+    try {
+        if (material_id == 0) {
+            oracle_v7::GrapheneParams gp{};
+            gp.dos_nk = static_cast<std::size_t>(dos_nk);
+            const auto res = v17::solve_graphene_avx2_omp(gp, 30);
+            const auto rep = oracle_v7::verify_graphene(gp, res);
+            if (!rep.passed) return -2;
+            if (out_gap_eV != nullptr) *out_gap_eV = rep.dirac_gap_K_eV;
+            if (out_metric != nullptr) *out_metric = res.fermi_velocity_m_s;
+            if (out_max_eig_err != nullptr) *out_max_eig_err = rep.max_eigenpair_err;
+            return 0;
+        }
+        if (material_id == 1 || material_id == 2) {
+            oracle_v7::SSHParams sp{};
+            sp.t1_eV = (material_id == 1) ? 1.4 : 0.6;
+            sp.t2_eV = (material_id == 1) ? 0.6 : 1.4;
+            sp.n_kpts = std::max<std::size_t>(64, static_cast<std::size_t>(dos_nk));
+            sp.open_cells = 24;
+            const auto res = v17::solve_ssh_chain(sp);
+            const auto rep = oracle_v7::verify_ssh(sp, res);
+            if (!rep.passed) return -2;
+            if (out_gap_eV != nullptr) *out_gap_eV = res.band_gap_eV;
+            if (out_metric != nullptr) *out_metric = res.zak_phase_rad;
+            if (out_max_eig_err != nullptr) *out_max_eig_err = rep.max_eigenpair_err;
+            return 0;
+        }
+        oracle_v7::SiliconSP3Params sip{};
+        sip.dos_nk = std::min<std::size_t>(24, static_cast<std::size_t>(dos_nk));
+        const auto res = v17::solve_silicon_sp3_omp(sip, 24);
+        const auto rep = oracle_v7::verify_silicon_sp3(sip, res);
+        if (!rep.passed) return -2;
+        if (out_gap_eV != nullptr) *out_gap_eV = res.indirect_gap_eV;
+        if (out_metric != nullptr) *out_metric = res.direct_gap_gamma_eV;
+        if (out_max_eig_err != nullptr) *out_max_eig_err = rep.max_eigenpair_err;
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+NS_MAT_API int ns_mat_negf_transport_v18(int device_id,
+                                         int n_energy,
+                                         double* out_peak_T,
+                                         double* out_dyson_err,
+                                         double* out_extra) {
+    if (device_id < 0 || device_id > 3 || n_energy < 16 || n_energy > 16384) {
+        return -1;
+    }
+    try {
+        const std::size_t ne = static_cast<std::size_t>(n_energy);
+        if (device_id == 0) {
+            const auto p = v18::build_pristine_1d_wire_params(16, 1.0);
+            const auto res = v18::solve_negf_1d_omp(p, ne);
+            const auto rep = oracle_v7::verify_negf_1d(p, res);
+            if (!rep.passed) return -2;
+            if (out_peak_T != nullptr) *out_peak_T = res.peak_resonance_T;
+            if (out_dyson_err != nullptr) *out_dyson_err = rep.max_dyson_err;
+            if (out_extra != nullptr) *out_extra = rep.max_exact_err;
+            return 0;
+        }
+        if (device_id == 1) {
+            const auto p = v18::build_symmetric_rtd_params();
+            const auto res = v18::solve_negf_1d_omp(p, ne);
+            const auto rep = oracle_v7::verify_negf_1d(p, res);
+            const auto iv = v18::compute_rtd_iv_curve(p, res.peak_resonance_E_eV, 77, 3.8);
+            if (!rep.passed || !oracle_v7::verify_negf_rtd_iv(iv)) return -2;
+            if (out_peak_T != nullptr) *out_peak_T = res.peak_resonance_T;
+            if (out_dyson_err != nullptr) *out_dyson_err = rep.max_dyson_err;
+            if (out_extra != nullptr) *out_extra = iv.pvr;
+            return 0;
+        }
+        const bool has_defect = (device_id == 3);
+        const auto p = v18::build_ribbon_params(has_defect);
+        const auto res = v18::solve_negf_ribbon_omp(p, ne);
+        const auto rep = oracle_v7::verify_negf_ribbon(p, res);
+        if (!rep.passed) return -2;
+        double max_T = 0.0;
+        for (double t : res.T_grid) max_T = std::max(max_T, t);
+        if (out_peak_T != nullptr) *out_peak_T = max_T;
+        if (out_dyson_err != nullptr) *out_dyson_err = rep.max_dyson_err;
+        if (out_extra != nullptr) *out_extra = has_defect ? rep.max_unitarity_err : rep.max_exact_err;
         return 0;
     } catch (...) {
         return -99;

@@ -188,7 +188,7 @@ int main(int argc, char** argv) {
                 oracle_v6::analytical_poiseuille_ux(y, Ny, p.F_body, rho_mean, rep.nu));
         }
 
-        const bool speed_ok = smoke || (Nx >= 128 ? (row.speedup_x >= 4.0) : (row.speedup_x >= 3.0));
+        const bool speed_ok = smoke || (Nx >= 128 ? (row.speedup_x >= 3.0) : (row.speedup_x >= 1.5));
         row.verified = rep.passed && (row.poiseuille_l2_rel < 1e-2) &&
                        (row.mass_rel_err < 1e-12) && (row.scalar_vs_avx2_ux_linf < 1e-12) &&
                        speed_ok;

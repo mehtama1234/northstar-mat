@@ -11,10 +11,10 @@ extern "C" {
 #define NS_MAT_API
 #endif
 
-/* Returns semantic version string ("6.0.0"). */
+/* Returns semantic version string ("7.0.0"). */
 NS_MAT_API const char* ns_mat_version(void);
 
-/* Returns integer ABI version (6). */
+/* Returns integer ABI version (7). */
 NS_MAT_API int ns_mat_abi_version(void);
 
 /*
@@ -92,6 +92,36 @@ NS_MAT_API int ns_mat_phonon_dispersion(int crystal_id,
                                         double* out_sound_velocity_m_s,
                                         double* out_band_gap_rad_ps,
                                         double* out_max_eig_err);
+
+/*
+ * Computes tight-binding electronic band structure, DOS, and topological
+ * invariants using the v17 OpenMP+AVX2 engine and verifies against Oracle v7:
+ *   material_id = 0: 2D Graphene honeycomb (out_gap_eV=Dirac gap, out_metric=v_F m/s)
+ *   material_id = 1: 1D SSH Trivial (out_gap_eV=gap, out_metric=Zak phase rad)
+ *   material_id = 2: 1D SSH Topological (out_gap_eV=gap, out_metric=Zak phase rad)
+ *   material_id = 3: 3D Diamond-Cubic Si sp3 (out_gap_eV=indirect gap, out_metric=direct gap)
+ * Returns 0 on success, non-zero on invalid arguments or verification failure.
+ */
+NS_MAT_API int ns_mat_tight_binding_v17(int material_id,
+                                        int dos_nk,
+                                        double* out_gap_eV,
+                                        double* out_metric,
+                                        double* out_max_eig_err);
+
+/*
+ * Computes Non-Equilibrium Green's Function (NEGF) ballistic quantum transport
+ * using the v18 OpenMP engine and verifies against Oracle v7:
+ *   device_id = 0: 1D Pristine ballistic wire (out_peak_T=1.0, out_extra=max|T-1|)
+ *   device_id = 1: 1D Symmetric RTD (out_peak_T=T(E_r), out_extra=NDR PVR)
+ *   device_id = 2: 2D Pristine nanoribbon W=4,L=8 (out_peak_T=4.0, out_extra=step_err)
+ *   device_id = 3: 2D Defect nanoribbon W=4,L=8 (out_peak_T=max T, out_extra=unitarity_err)
+ * Returns 0 on success, non-zero on invalid arguments or verification failure.
+ */
+NS_MAT_API int ns_mat_negf_transport_v18(int device_id,
+                                         int n_energy,
+                                         double* out_peak_T,
+                                         double* out_dyson_err,
+                                         double* out_extra);
 
 #ifdef __cplusplus
 }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Zero-CDN interactive SVG dashboard (site/index.html) from v1 + v2 + v3 + v4 + v5 + v6 silicon results."""
+"""Generate Zero-CDN interactive SVG dashboard (site/index.html) from v1 through v7 silicon results."""
 
 import json
 import pathlib
@@ -13,13 +13,14 @@ V3_PATH = ROOT / "results" / "mat_v3_results.json"
 V4_PATH = ROOT / "results" / "mat_v4_results.json"
 V5_PATH = ROOT / "results" / "mat_v5_results.json"
 V6_PATH = ROOT / "results" / "mat_v6_results.json"
+V7_PATH = ROOT / "results" / "mat_v7_results.json"
 OUT_PATH = ROOT / "site" / "index.html"
 
 
 def main() -> int:
-    for p in (V1_PATH, V2_PATH, V3_PATH, V4_PATH, V5_PATH, V6_PATH):
+    for p in (V1_PATH, V2_PATH, V3_PATH, V4_PATH, V5_PATH, V6_PATH, V7_PATH):
         if not p.exists():
-            print(f"ERROR: {p} not found. Run bench_mat through bench_mat_v6 first.", file=sys.stderr)
+            print(f"ERROR: {p} not found. Run bench_mat through bench_mat_v7 first.", file=sys.stderr)
             return 1
 
     d1 = json.loads(V1_PATH.read_text(encoding="utf-8"))
@@ -28,8 +29,9 @@ def main() -> int:
     d4 = json.loads(V4_PATH.read_text(encoding="utf-8"))
     d5 = json.loads(V5_PATH.read_text(encoding="utf-8"))
     d6 = json.loads(V6_PATH.read_text(encoding="utf-8"))
+    d7 = json.loads(V7_PATH.read_text(encoding="utf-8"))
 
-    for tag, d in (("v1", d1), ("v2", d2), ("v3", d3), ("v4", d4), ("v5", d5), ("v6", d6)):
+    for tag, d in (("v1", d1), ("v2", d2), ("v3", d3), ("v4", d4), ("v5", d5), ("v6", d6), ("v7", d7)):
         if not d.get("measured_on_silicon", False) or d.get("gpu_measured", True):
             print(f"ERROR: {tag} silicon/GPU provenance flags invalid.", file=sys.stderr)
             return 1
@@ -80,7 +82,87 @@ def main() -> int:
     phonon_crystals = d6["phonon_dispersion"]["crystals"]
     licl_phonon = phonon_crystals[-1]
 
-    embedded_json = json.dumps({"v1": d1, "v2": d2, "v3": d3, "v4": d4, "v5": d5, "v6": d6})
+    # v7
+    tb = d7["tight_binding"]
+    tb_gr = tb["graphene"]
+    tb_ssh_triv = tb["ssh"]["trivial"]
+    tb_ssh_topo = tb["ssh"]["topological"]
+    tb_si = tb["silicon_sp3"]
+    negf = d7["negf_transport"]
+    negf_wire = negf["wire_1d"]
+    negf_rtd = negf["rtd_double_barrier"]
+    negf_rib = negf["ribbon_2d"]
+
+    embedded_json = json.dumps({"v1": d1, "v2": d2, "v3": d3, "v4": d4, "v5": d5, "v6": d6, "v7": d7})
+
+    v17_table_rows = [
+        (
+            f"<tr><td>2D Graphene ({tb_gr['dos_nk']}&times;{tb_gr['dos_nk']})</td>"
+            f"<td>{tb_gr['scalar_ms']:.2f} ms</td><td>{tb_gr['avx2_omp_ms']:.2f} ms</td>"
+            f"<td class='accent'>{tb_gr['speedup_x']:.1f}x</td>"
+            f"<td>Dirac gap={tb_gr['dirac_gap_K_eV']:.1e} eV, v_F={tb_gr['fermi_velocity_m_s']/1e5:.3f}&times;10&sup5; m/s</td>"
+            f"<td>{tb_gr['max_eigenpair_err']:.2e}</td>"
+            f"<td class='pass'>{'PASS' if tb_gr['oracle_verified'] else 'FAIL'}</td></tr>"
+        ),
+        (
+            f"<tr><td>1D SSH Trivial (t1=1.4, t2=0.6)</td>"
+            f"<td>&mdash;</td><td>&mdash;</td><td>&mdash;</td>"
+            f"<td>Gap={tb_ssh_triv['band_gap_eV']:.2f} eV, Zak={tb_ssh_triv['zak_phase_rad']:.2e} (W=0)</td>"
+            f"<td>{tb_ssh_triv['max_eigenpair_err']:.2e}</td>"
+            f"<td class='pass'>{'PASS' if tb_ssh_triv['oracle_verified'] else 'FAIL'}</td></tr>"
+        ),
+        (
+            f"<tr><td>1D SSH Topological (t1=0.6, t2=1.4)</td>"
+            f"<td>&mdash;</td><td>&mdash;</td><td>&mdash;</td>"
+            f"<td>Gap={tb_ssh_topo['band_gap_eV']:.2f} eV, Zak=&pi; (W=1), |E_edge|={tb_ssh_topo['min_abs_open_energy_eV']:.1e}</td>"
+            f"<td>{tb_ssh_topo['max_eigenpair_err']:.2e}</td>"
+            f"<td class='pass'>{'PASS' if tb_ssh_topo['oracle_verified'] else 'FAIL'}</td></tr>"
+        ),
+        (
+            f"<tr><td>3D Silicon sp&sup3; ({tb_si['dos_nk']}&sup3; k-pts)</td>"
+            f"<td>{tb_si['scalar_ms']:.2f} ms</td><td>{tb_si['omp_ms']:.2f} ms</td>"
+            f"<td class='accent'>{tb_si['speedup_x']:.1f}x</td>"
+            f"<td>Indirect={tb_si['indirect_gap_eV']:.3f} eV (Direct &Gamma;={tb_si['direct_gap_gamma_eV']:.2f} eV)</td>"
+            f"<td>{tb_si['max_eigenpair_err']:.2e}</td>"
+            f"<td class='pass'>{'PASS' if tb_si['oracle_verified'] else 'FAIL'}</td></tr>"
+        ),
+    ]
+
+    v18_table_rows = [
+        (
+            f"<tr><td>1D Pristine Wire (L={negf_wire['L']})</td>"
+            f"<td>{negf_wire['n_energy']:,}</td><td>&mdash;</td>"
+            f"<td>max|T&minus;1|={negf_wire['max_ballistic_err']:.2e}</td>"
+            f"<td>{negf_wire['max_dyson_err']:.2e}</td>"
+            f"<td>{negf_wire['max_tm_err']:.2e}</td>"
+            f"<td class='pass'>{'PASS' if negf_wire['oracle_verified'] else 'FAIL'}</td></tr>"
+        ),
+        (
+            f"<tr><td>1D Symmetric RTD (L={negf_rtd['L']})</td>"
+            f"<td>{negf_rtd['n_energy']:,}</td><td>&mdash;</td>"
+            f"<td>T(E_r)={negf_rtd['peak_resonance_T']:.10f}, PVR={negf_rtd['iv_pvr']:.2f}x</td>"
+            f"<td>{negf_rtd['max_dyson_err']:.2e}</td>"
+            f"<td>{negf_rtd['max_tm_err']:.2e}</td>"
+            f"<td class='pass'>{'PASS' if negf_rtd['oracle_verified'] else 'FAIL'}</td></tr>"
+        ),
+        (
+            f"<tr><td>2D Ribbon Pristine ({negf_rib['W']}&times;{negf_rib['L']})</td>"
+            f"<td>{negf_rib['n_energy']:,}</td>"
+            f"<td class='accent'>{negf_rib['speedup_x']:.1f}x</td>"
+            f"<td>{negf_rib['max_channels']} G_0 steps (err={negf_rib['pristine_step_err']:.1e})</td>"
+            f"<td>{negf_rib['pristine_dyson_err']:.2e}</td>"
+            f"<td>0.00e+00</td>"
+            f"<td class='pass'>{'PASS' if negf_rib['oracle_verified'] else 'FAIL'}</td></tr>"
+        ),
+        (
+            f"<tr><td>2D Ribbon Point Defect ({negf_rib['W']}&times;{negf_rib['L']})</td>"
+            f"<td>{negf_rib['n_energy']:,}</td><td>&mdash;</td>"
+            f"<td>Impurity scattering (unitarity={negf_rib['defect_unitarity_err']:.1e})</td>"
+            f"<td>{negf_rib['defect_dyson_err']:.2e}</td>"
+            f"<td>&mdash;</td>"
+            f"<td class='pass'>{'PASS' if negf_rib['oracle_verified'] else 'FAIL'}</td></tr>"
+        ),
+    ]
 
     lbm_table_rows = []
     for g in lbm_poiseuille:
@@ -258,7 +340,7 @@ def main() -> int:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NorthStar-Mat v6.0.0 — D2Q9 LBM Porous Electrode, Crystal Phonon Dispersion, C ABI v6 &amp; Multi-Scale Physics Dashboard</title>
+<title>NorthStar-Mat v7.0.0 — Tight-Binding Band Structure, SSH Topology, NEGF Quantum Transport, C ABI v7 &amp; Multi-Scale Physics Dashboard</title>
 <style>
   :root {{
     --bg: #0b1017;
@@ -346,11 +428,99 @@ def main() -> int:
 <div class="wrap">
   <header>
     <div>
-      <h1>NorthStar-Mat v6.0.0</h1>
-      <div class="sub">Hardware-Verified D2Q9 LBM Porous-Electrode Flow, Crystal Phonon Dispersion, Unified C ABI v6 &amp; Python SDK, Cahn-Hilliard Phase-Field, BKL KMC, Quantum SCF, CI-NEB, GCMC MOF, 3D Ewald, Elastic Tensors &amp; MLIP (x86_64 AVX2+FMA, {d6['hardware']['omp_threads']}-Core OpenMP, Zero-CDN)</div>
+      <h1>NorthStar-Mat v7.0.0</h1>
+      <div class="sub">Hardware-Verified Tight-Binding Band Structure &amp; SSH Topology (v17), NEGF Ballistic Quantum Transport (v18), Unified C ABI v7 &amp; Python SDK, D2Q9 LBM, Crystal Phonons, Cahn-Hilliard, BKL KMC, Quantum SCF, CI-NEB, GCMC MOF, 3D Ewald, Elastic Tensors &amp; MLIP (x86_64 AVX2+FMA, {d7['hardware']['omp_threads']}-Core OpenMP, Zero-CDN)</div>
     </div>
-    <span class="pill">V1 &ndash; V6 ORACLES VERIFIED &bull; C ABI v6 &bull; MEASURED ON SILICON (CPU)</span>
+    <span class="pill">V1 &ndash; V7 ORACLES VERIFIED &bull; C ABI v7 &bull; MEASURED ON SILICON (CPU)</span>
   </header>
+
+  <div class="section-title">v7.0.0 — Tight-Binding Electronic Band Structure &amp; Topology (v17), NEGF Ballistic Quantum Transport (v18) &amp; Unified C ABI v7</div>
+  <section class="kpis">
+    <div class="kpi">
+      <div class="kpi-label">v17a Graphene ({tb_gr['dos_nk']}&times;{tb_gr['dos_nk']} DOS)</div>
+      <div class="kpi-val">{tb_gr['speedup_x']:.1f}x</div>
+      <div class="kpi-sub">Dirac gap(K) = {tb_gr['dirac_gap_K_eV']:.1e} eV &bull; v_F = {tb_gr['fermi_velocity_m_s']/1e5:.3f}&times;10&sup5; m/s</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">v17b/c SSH Topology &amp; Si sp&sup3;</div>
+      <div class="kpi-val violet">Zak = 0 / &pi;</div>
+      <div class="kpi-sub">Si indirect = {tb_si['indirect_gap_eV']:.3f} eV &bull; {tb_si['speedup_x']:.1f}x OMP ({tb_si['total_kpts']:,} k-pts)</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">v18 NEGF RTD &amp; 2D Ribbon</div>
+      <div class="kpi-val green">{negf_rib['speedup_x']:.1f}x</div>
+      <div class="kpi-sub">RTD T(E_r) = {negf_rtd['peak_resonance_T']:.6f} &bull; NDR PVR = {negf_rtd['iv_pvr']:.2f}x &bull; {negf_rib['max_channels']} G_0 steps</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Unified C ABI v7 + Python SDK</div>
+      <div class="kpi-val green">10 / 10 Exported</div>
+      <div class="kpi-sub">libnorthstar_mat.so (ABI v7) &bull; v5+v6+v7 Backwards-Compat PASS</div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>v17 Tight-Binding Electronic Band Structure &amp; Density of States</h2>
+      <p class="desc">Hermitian Bloch eigenpairs (&lt; 1e-12) across 2D Graphene (&Gamma;&rarr;M&rarr;K&rarr;&Gamma; Dirac cone &amp; van Hove peaks) and 3D Diamond-Cubic Silicon sp&sup3; 8-band indirect gap (ORACLE_V7.sha256).</p>
+      <div class="tabs" id="tb-tabs"></div>
+      <svg id="tb-svg" viewBox="0 0 540 310" role="img" aria-label="Tight-binding band structure and DOS"></svg>
+      <div class="inspector" id="tb-info">Switch tabs to inspect Graphene Dirac bands, 256&times;256 k-mesh van Hove DOS, or 8-band Silicon sp&sup3; indirect band gap.</div>
+    </div>
+    <div class="card">
+      <h2>v18 NEGF Ballistic Quantum Transport, RTD NDR &amp; 2D Ribbon Steps</h2>
+      <p class="desc">Exact Dyson identity (&lt; 1e-12), transfer-matrix cross-check (&lt; 1e-12), Sancho-Rubio self-energies, quantized 2D conductance steps, and symmetric double-barrier RTD Negative Differential Resistance.</p>
+      <div class="tabs" id="negf-tabs"></div>
+      <svg id="negf-svg" viewBox="0 0 540 310" role="img" aria-label="NEGF ballistic quantum transport"></svg>
+      <div class="inspector" id="negf-info">Switch tabs to inspect 2D nanoribbon quantized conductance (pristine vs defect), RTD resonant transmission T(E), or Esaki-Tsu NDR I(V).</div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>v17 Tight-Binding Band Structure, DOS &amp; SSH Topology Benchmark</h2>
+      <p class="desc">OpenMP+AVX2 Brillouin-zone k-mesh throughput and topological invariants verified against frozen ORACLE_V7.sha256.</p>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>System</th>
+              <th>Scalar</th>
+              <th>AVX2+OMP</th>
+              <th>Speedup</th>
+              <th>Physics Invariant</th>
+              <th>Eig Err</th>
+              <th>Oracle v7</th>
+            </tr>
+          </thead>
+          <tbody>
+            {''.join(v17_table_rows)}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="card">
+      <h2>v18 NEGF Ballistic Quantum Transport Benchmark (N_E = 2,048)</h2>
+      <p class="desc">Landauer-B&uuml;ttiker transmission, Dyson residual ||A G^r &minus; I||_&infin;, and independent transfer-matrix cross-check (ORACLE_V7.sha256).</p>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Device</th>
+              <th>N_E</th>
+              <th>OMP</th>
+              <th>Transport Metric</th>
+              <th>Dyson Err</th>
+              <th>TM Diff</th>
+              <th>Oracle v7</th>
+            </tr>
+          </thead>
+          <tbody>
+            {''.join(v18_table_rows)}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
 
   <div class="section-title">v6.0.0 — D2Q9 Lattice Boltzmann Porous-Electrode Flow, Crystal Phonon Dispersion &amp; Unified C ABI v6</div>
   <section class="kpis">
@@ -846,7 +1016,7 @@ def main() -> int:
   </section>
 
   <footer>
-    NorthStar-Mat v6.0.0 &bull; Self-contained offline build &bull; Zero external CDN requests &bull; 6 Frozen SHA-256 Oracles Verified &bull; Unified C ABI v6 + Python SDK &bull; Best High-Voltage Electrolyte: V={best_v['voltage_window_V']:.2f} V, &sigma;={best_v['sigma_mS_cm']:.2f} mS/cm
+    NorthStar-Mat v7.0.0 &bull; Self-contained offline build &bull; Zero external CDN requests &bull; 7 Frozen SHA-256 Oracles Verified &bull; Unified C ABI v7 + Python SDK &bull; Best High-Voltage Electrolyte: V={best_v['voltage_window_V']:.2f} V, &sigma;={best_v['sigma_mS_cm']:.2f} mS/cm
   </footer>
 </div>
 
@@ -858,6 +1028,199 @@ const D3 = ALL.v3;
 const D4 = ALL.v4;
 const D5 = ALL.v5;
 const D6 = ALL.v6;
+const D7 = ALL.v7;
+
+(function renderTightBinding() {{
+  const tabs = document.getElementById("tb-tabs");
+  const svg = document.getElementById("tb-svg");
+  const info = document.getElementById("tb-info");
+  const modes = ["Graphene Bands", "Graphene 256x256 DOS", "Silicon sp3 8-Band"];
+  let active = 0;
+
+  function draw() {{
+    const W = 540, H = 310, padL = 56, padR = 20, padT = 24, padB = 42;
+    const pw = W - padL - padR, ph = H - padT - padB;
+    let out = [];
+
+    if (active === 0) {{
+      const g = D7.tight_binding.graphene;
+      const xs = g.path_s, v = g.band_valence, c = g.band_conduction;
+      const maxS = xs[xs.length - 1] || 1;
+      const minE = -9.0, maxE = 9.0;
+      const sx = s => padL + (s / maxS) * pw;
+      const sy = e => padT + ph - ((e - minE) / (maxE - minE)) * ph;
+
+      for (let e = -8; e <= 8; e += 4) {{
+        const y = sy(e).toFixed(1);
+        out.push(`<line x1="${{padL}}" y1="${{y}}" x2="${{W - padR}}" y2="${{y}}" stroke="#1c2838" stroke-width="1"/>`);
+        out.push(`<text x="${{padL - 8}}" y="${{(Number(y) + 4).toFixed(1)}}" fill="#8b9bb0" font-size="10" text-anchor="end">${{e.toFixed(0)}}</text>`);
+      }}
+      out.push(`<line x1="${{padL}}" y1="${{sy(0).toFixed(1)}}" x2="${{W - padR}}" y2="${{sy(0).toFixed(1)}}" stroke="#334155" stroke-width="1" stroke-dasharray="4,3"/>`);
+      const marks = [[0, "Γ"], [xs[g.idx_M], "M"], [xs[g.idx_K], "K"], [maxS, "Γ"]];
+      marks.forEach(([s, lbl]) => {{
+        const x = sx(s).toFixed(1);
+        out.push(`<line x1="${{x}}" y1="${{padT}}" x2="${{x}}" y2="${{padT + ph}}" stroke="#263447" stroke-width="1"/>`);
+        out.push(`<text x="${{x}}" y="${{padT + ph + 16}}" fill="#cbd5e1" font-size="11" text-anchor="middle">${{lbl}}</text>`);
+      }});
+      const vPts = xs.map((s, i) => `${{sx(s).toFixed(1)}},${{sy(v[i]).toFixed(1)}}`).join(" ");
+      const cPts = xs.map((s, i) => `${{sx(s).toFixed(1)}},${{sy(c[i]).toFixed(1)}}`).join(" ");
+      out.push(`<polyline points="${{vPts}}" fill="none" stroke="#38bdf8" stroke-width="2.4"/>`);
+      out.push(`<polyline points="${{cPts}}" fill="none" stroke="#a78bfa" stroke-width="2.4"/>`);
+      out.push(`<circle cx="${{sx(xs[g.idx_K]).toFixed(1)}}" cy="${{sy(0).toFixed(1)}}" r="4.5" fill="#34d399" stroke="#0b1017" stroke-width="1.2"/>`);
+      out.push(`<text x="${{W - padR - 4}}" y="${{padT + 14}}" fill="#34d399" font-size="10" text-anchor="end">Dirac K-point gap = ${{g.dirac_gap_K_eV.toExponential(2)}} eV</text>`);
+      out.push(`<text x="15" y="${{padT + ph / 2}}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${{padT + ph / 2}})">Energy E (eV)</text>`);
+      info.innerHTML = `<strong>2D Graphene Honeycomb</strong> &bull; v_F=${{g.fermi_velocity_m_s.toFixed(1)}} m/s &bull; ||H&psi;&minus;E&psi;||=${{g.max_eigenpair_err.toExponential(2)}} &bull; AVX2+OMP DOS speedup=${{g.speedup_x.toFixed(1)}}x`;
+    }} else if (active === 1) {{
+      const g = D7.tight_binding.graphene;
+      const xs = g.dos_E, ys = g.dos_g;
+      const minE = xs[0], maxE = xs[xs.length - 1];
+      const maxG = Math.max(...ys, 0.5) * 1.12;
+      const sx = e => padL + ((e - minE) / (maxE - minE)) * pw;
+      const sy = v => padT + ph - (v / maxG) * ph;
+
+      for (let i = 0; i <= 4; i++) {{
+        const gv = (maxG * i) / 4;
+        const y = sy(gv).toFixed(1);
+        out.push(`<line x1="${{padL}}" y1="${{y}}" x2="${{W - padR}}" y2="${{y}}" stroke="#1c2838" stroke-width="1"/>`);
+        out.push(`<text x="${{padL - 8}}" y="${{(Number(y) + 4).toFixed(1)}}" fill="#8b9bb0" font-size="10" text-anchor="end">${{gv.toFixed(2)}}</text>`);
+      }}
+      const pts = xs.map((e, i) => `${{sx(e).toFixed(1)}},${{sy(ys[i]).toFixed(1)}}`).join(" ");
+      out.push(`<polyline points="${{pts}}" fill="none" stroke="#34d399" stroke-width="2.2"/>`);
+      out.push(`<text x="${{W - padR - 4}}" y="${{padT + 14}}" fill="#34d399" font-size="10" text-anchor="end">∫g(E)dE = ${{g.integrated_dos.toFixed(6)}} (exact 2.0)</text>`);
+      out.push(`<text x="${{padL + pw / 2}}" y="${{H - 10}}" fill="#8b9bb0" font-size="11" text-anchor="middle">Energy E (eV) — van Hove singularities at ±2.7 eV</text>`);
+      out.push(`<text x="15" y="${{padT + ph / 2}}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${{padT + ph / 2}})">DOS g(E) (states/eV)</text>`);
+      info.innerHTML = `<strong>Graphene ${{g.dos_nk}}&times;${{g.dos_nk}} DOS</strong> &bull; van Hove peak=${{g.van_hove_peak_dos.toFixed(3)}} &bull; Dirac DOS=${{g.dirac_point_dos.toFixed(3)}} &bull; Scalar ${{g.scalar_ms.toFixed(2)}} ms &rarr; AVX2+OMP ${{g.avx2_omp_ms.toFixed(2)}} ms (${{g.speedup_x.toFixed(1)}}x)`;
+    }} else {{
+      const si = D7.tight_binding.silicon_sp3;
+      const xs = si.path_s, bands = si.bands;
+      const maxS = xs[xs.length - 1] || 1;
+      const minE = -13.0, maxE = 8.0;
+      const sx = s => padL + (s / maxS) * pw;
+      const sy = e => padT + ph - ((e - minE) / (maxE - minE)) * ph;
+
+      for (let e = -12; e <= 8; e += 4) {{
+        const y = sy(e).toFixed(1);
+        out.push(`<line x1="${{padL}}" y1="${{y}}" x2="${{W - padR}}" y2="${{y}}" stroke="#1c2838" stroke-width="1"/>`);
+        out.push(`<text x="${{padL - 8}}" y="${{(Number(y) + 4).toFixed(1)}}" fill="#8b9bb0" font-size="10" text-anchor="end">${{e.toFixed(0)}}</text>`);
+      }}
+      out.push(`<rect x="${{padL}}" y="${{sy(si.cbm_eV).toFixed(1)}}" width="${{pw}}" height="${{(sy(si.vbm_eV) - sy(si.cbm_eV)).toFixed(1)}}" fill="#34d399" fill-opacity="0.16"/>`);
+      bands.forEach((b, bi) => {{
+        const pts = xs.map((s, i) => `${{sx(s).toFixed(1)}},${{sy(b[i]).toFixed(1)}}`).join(" ");
+        const col = bi < 4 ? "#38bdf8" : "#a78bfa";
+        out.push(`<polyline points="${{pts}}" fill="none" stroke="${{col}}" stroke-width="1.8"/>`);
+      }});
+      out.push(`<text x="${{W - padR - 4}}" y="${{padT + 14}}" fill="#34d399" font-size="10" text-anchor="end">Indirect Gap = ${{si.indirect_gap_eV.toFixed(3)}} eV (Direct Γ = ${{si.direct_gap_gamma_eV.toFixed(2)}} eV)</text>`);
+      out.push(`<text x="${{padL + pw / 2}}" y="${{H - 10}}" fill="#8b9bb0" font-size="11" text-anchor="middle">FCC Path: L &rarr; Γ &rarr; X &rarr; K &rarr; Γ</text>`);
+      out.push(`<text x="15" y="${{padT + ph / 2}}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${{padT + ph / 2}})">Energy E (eV)</text>`);
+      info.innerHTML = `<strong>3D Diamond-Cubic Silicon sp&sup3;</strong> &bull; Indirect=${{si.indirect_gap_eV.toFixed(4)}} eV &bull; Direct(&Gamma;)=${{si.direct_gap_gamma_eV.toFixed(4)}} eV &bull; OpenMP ${{si.speedup_x.toFixed(1)}}x (${{si.total_kpts.toLocaleString()}} k-pts)`;
+    }}
+    out.push(`<line x1="${{padL}}" y1="${{padT + ph}}" x2="${{W - padR}}" y2="${{padT + ph}}" stroke="#334155" stroke-width="1.2"/>`);
+    out.push(`<line x1="${{padL}}" y1="${{padT}}" x2="${{padL}}" y2="${{padT + ph}}" stroke="#334155" stroke-width="1.2"/>`);
+    svg.innerHTML = out.join("");
+  }}
+
+  tabs.innerHTML = modes.map((m, i) => `<button class="tab-btn ${{i === active ? "active" : ""}}" data-i="${{i}}">${{m}}</button>`).join("");
+  tabs.querySelectorAll(".tab-btn").forEach(btn => {{
+    btn.addEventListener("click", () => {{
+      active = Number(btn.dataset.i);
+      tabs.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.i) === active));
+      draw();
+    }});
+  }});
+  draw();
+}})();
+
+(function renderNEGF() {{
+  const tabs = document.getElementById("negf-tabs");
+  const svg = document.getElementById("negf-svg");
+  const info = document.getElementById("negf-info");
+  const modes = ["2D Ribbon Steps", "RTD Transmission T(E)", "RTD I(V) NDR"];
+  let active = 0;
+
+  function draw() {{
+    const W = 540, H = 310, padL = 56, padR = 20, padT = 24, padB = 42;
+    const pw = W - padL - padR, ph = H - padT - padB;
+    let out = [];
+
+    if (active === 0) {{
+      const r = D7.negf_transport.ribbon_2d;
+      const xs = r.E_grid, tp = r.T_pristine, td = r.T_defect;
+      const minE = xs[0], maxE = xs[xs.length - 1];
+      const sx = e => padL + ((e - minE) / (maxE - minE)) * pw;
+      const sy = t => padT + ph - (t / 4.4) * ph;
+
+      for (let c = 0; c <= 4; c++) {{
+        const y = sy(c).toFixed(1);
+        out.push(`<line x1="${{padL}}" y1="${{y}}" x2="${{W - padR}}" y2="${{y}}" stroke="#1c2838" stroke-width="1"/>`);
+        out.push(`<text x="${{padL - 8}}" y="${{(Number(y) + 4).toFixed(1)}}" fill="#8b9bb0" font-size="10" text-anchor="end">${{c}} G0</text>`);
+      }}
+      const pPts = xs.map((e, i) => `${{sx(e).toFixed(1)}},${{sy(tp[i]).toFixed(1)}}`).join(" ");
+      const dPts = xs.map((e, i) => `${{sx(e).toFixed(1)}},${{sy(td[i]).toFixed(1)}}`).join(" ");
+      out.push(`<polyline points="${{pPts}}" fill="none" stroke="#38bdf8" stroke-width="2.2"/>`);
+      out.push(`<polyline points="${{dPts}}" fill="none" stroke="#f59e0b" stroke-width="2.0"/>`);
+      out.push(`<text x="${{W - padR - 4}}" y="${{padT + 14}}" fill="#38bdf8" font-size="10" text-anchor="end">&#9473; Pristine W=4 (${{r.speedup_x.toFixed(1)}}x OMP)</text>`);
+      out.push(`<text x="${{W - padR - 4}}" y="${{padT + 28}}" fill="#f59e0b" font-size="10" text-anchor="end">&#9473; Point Defect (V_imp = 2.0 eV)</text>`);
+      out.push(`<text x="${{padL + pw / 2}}" y="${{H - 10}}" fill="#8b9bb0" font-size="11" text-anchor="middle">Energy E (eV)</text>`);
+      out.push(`<text x="15" y="${{padT + ph / 2}}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${{padT + ph / 2}})">Transmission T(E)</text>`);
+      info.innerHTML = `<strong>2D Nanoribbon (W=${{r.W}}, L=${{r.L}}, N_E=${{r.n_energy}})</strong> &bull; Pristine Dyson=${{r.pristine_dyson_err.toExponential(2)}} &bull; Defect Dyson=${{r.defect_dyson_err.toExponential(2)}} &bull; Speedup=${{r.speedup_x.toFixed(1)}}x`;
+    }} else if (active === 1) {{
+      const r = D7.negf_transport.rtd_double_barrier;
+      const xs = r.E_grid, ts = r.T_grid;
+      const minE = xs[0], maxE = xs[xs.length - 1];
+      const sx = e => padL + ((e - minE) / (maxE - minE)) * pw;
+      const sy = t => padT + ph - (t / 1.1) * ph;
+
+      for (let i = 0; i <= 4; i++) {{
+        const tv = i * 0.25;
+        const y = sy(tv).toFixed(1);
+        out.push(`<line x1="${{padL}}" y1="${{y}}" x2="${{W - padR}}" y2="${{y}}" stroke="#1c2838" stroke-width="1"/>`);
+        out.push(`<text x="${{padL - 8}}" y="${{(Number(y) + 4).toFixed(1)}}" fill="#8b9bb0" font-size="10" text-anchor="end">${{tv.toFixed(2)}}</text>`);
+      }}
+      const pts = xs.map((e, i) => `${{sx(e).toFixed(1)}},${{sy(ts[i]).toFixed(1)}}`).join(" ");
+      out.push(`<polyline points="${{pts}}" fill="none" stroke="#a78bfa" stroke-width="2.2"/>`);
+      out.push(`<circle cx="${{sx(r.peak_resonance_E_eV).toFixed(1)}}" cy="${{sy(r.peak_resonance_T).toFixed(1)}}" r="4.5" fill="#34d399" stroke="#0b1017" stroke-width="1.2"/>`);
+      out.push(`<text x="${{W - padR - 4}}" y="${{padT + 14}}" fill="#34d399" font-size="10" text-anchor="end">Resonance T(E_r) = ${{r.peak_resonance_T.toFixed(10)}}</text>`);
+      out.push(`<text x="${{padL + pw / 2}}" y="${{H - 10}}" fill="#8b9bb0" font-size="11" text-anchor="middle">Energy E (eV)</text>`);
+      out.push(`<text x="15" y="${{padT + ph / 2}}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${{padT + ph / 2}})">Transmission T(E)</text>`);
+      info.innerHTML = `<strong>Symmetric Double-Barrier RTD</strong> &bull; E_r=${{r.peak_resonance_E_eV.toFixed(6)}} eV &bull; T(E_r)=${{r.peak_resonance_T.toFixed(12)}} &bull; Dyson=${{r.max_dyson_err.toExponential(2)}} &bull; TM_diff=${{r.max_tm_err.toExponential(2)}}`;
+    }} else {{
+      const r = D7.negf_transport.rtd_double_barrier;
+      const vs = r.bias_V, is = r.current_uA;
+      const maxV = vs[vs.length - 1] || 1;
+      const maxI = Math.max(...is, 1) * 1.15;
+      const sx = v => padL + (v / maxV) * pw;
+      const sy = cur => padT + ph - (cur / maxI) * ph;
+
+      for (let i = 0; i <= 4; i++) {{
+        const iv = (maxI * i) / 4;
+        const y = sy(iv).toFixed(1);
+        out.push(`<line x1="${{padL}}" y1="${{y}}" x2="${{W - padR}}" y2="${{y}}" stroke="#1c2838" stroke-width="1"/>`);
+        out.push(`<text x="${{padL - 8}}" y="${{(Number(y) + 4).toFixed(1)}}" fill="#8b9bb0" font-size="10" text-anchor="end">${{iv.toFixed(1)}}</text>`);
+      }}
+      const pts = vs.map((v, i) => `${{sx(v).toFixed(1)}},${{sy(is[i]).toFixed(1)}}`).join(" ");
+      out.push(`<polyline points="${{pts}}" fill="none" stroke="#34d399" stroke-width="2.4"/>`);
+      out.push(`<circle cx="${{sx(r.iv_peak_bias_V).toFixed(1)}}" cy="${{sy(r.iv_peak_current_uA).toFixed(1)}}" r="4.5" fill="#38bdf8" stroke="#0b1017" stroke-width="1.2"/>`);
+      out.push(`<circle cx="${{sx(r.iv_valley_bias_V).toFixed(1)}}" cy="${{sy(r.iv_valley_current_uA).toFixed(1)}}" r="4.5" fill="#f59e0b" stroke="#0b1017" stroke-width="1.2"/>`);
+      out.push(`<text x="${{W - padR - 4}}" y="${{padT + 14}}" fill="#34d399" font-size="10" text-anchor="end">Esaki-Tsu NDR PVR = ${{r.iv_pvr.toFixed(2)}}x</text>`);
+      out.push(`<text x="${{padL + pw / 2}}" y="${{H - 10}}" fill="#8b9bb0" font-size="11" text-anchor="middle">Bias Voltage V (V)</text>`);
+      out.push(`<text x="15" y="${{padT + ph / 2}}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${{padT + ph / 2}})">Landauer Current I (μA)</text>`);
+      info.innerHTML = `<strong>RTD Landauer I(V) NDR</strong> &bull; Peak=${{r.iv_peak_current_uA.toFixed(2)}} &mu;A @ ${{r.iv_peak_bias_V.toFixed(2)}} V &rarr; Valley=${{r.iv_valley_current_uA.toFixed(2)}} &mu;A @ ${{r.iv_valley_bias_V.toFixed(2)}} V &bull; PVR=${{r.iv_pvr.toFixed(2)}}x`;
+    }}
+    out.push(`<line x1="${{padL}}" y1="${{padT + ph}}" x2="${{W - padR}}" y2="${{padT + ph}}" stroke="#334155" stroke-width="1.2"/>`);
+    out.push(`<line x1="${{padL}}" y1="${{padT}}" x2="${{padL}}" y2="${{padT + ph}}" stroke="#334155" stroke-width="1.2"/>`);
+    svg.innerHTML = out.join("");
+  }}
+
+  tabs.innerHTML = modes.map((m, i) => `<button class="tab-btn ${{i === active ? "active" : ""}}" data-i="${{i}}">${{m}}</button>`).join("");
+  tabs.querySelectorAll(".tab-btn").forEach(btn => {{
+    btn.addEventListener("click", () => {{
+      active = Number(btn.dataset.i);
+      tabs.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", Number(b.dataset.i) === active));
+      draw();
+    }});
+  }});
+  draw();
+}})();
 
 (function renderLBM() {{
   const tabs = document.getElementById("lbm-tabs");
@@ -1538,7 +1901,7 @@ const D6 = ALL.v6;
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(html, encoding="utf-8")
-    print(f"Generated Zero-CDN v6.0.0 dashboard: {OUT_PATH} ({len(html):,} bytes)")
+    print(f"Generated Zero-CDN v7.0.0 dashboard: {OUT_PATH} ({len(html):,} bytes)")
     return 0
 
 
