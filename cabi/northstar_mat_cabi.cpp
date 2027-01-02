@@ -7,6 +7,7 @@
 #include "../oracle/mat_v6_oracle.hpp"
 #include "../oracle/mat_v7_oracle.hpp"
 #include "../oracle/mat_v8_oracle.hpp"
+#include "../oracle/mat_v9_oracle.hpp"
 #include "../solvers/v2_avx2_omp_md.hpp"
 #include "../solvers/v7_avx2_ewald.hpp"
 #include "../solvers/v11_cineb_barrier.hpp"
@@ -17,6 +18,8 @@
 #include "../solvers/v18_negf_transport.hpp"
 #include "../solvers/v19_dfn_battery_cell.hpp"
 #include "../solvers/v20_kubo_optical.hpp"
+#include "../solvers/v21_boltzmann_thermoelectric.hpp"
+#include "../solvers/v22_percolation_rrn_3d.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -93,11 +96,11 @@ oracle::AtomSystem build_cabi_md_512(oracle::ForceParams& p) {
 extern "C" {
 
 NS_MAT_API const char* ns_mat_version(void) {
-    return "8.0.0";
+    return "9.0.0";
 }
 
 NS_MAT_API int ns_mat_abi_version(void) {
-    return 8;
+    return 9;
 }
 
 NS_MAT_API int ns_mat_md_step_512(double dt_fs,
@@ -446,6 +449,61 @@ NS_MAT_API int ns_mat_kubo_optical_v20(double gap_eV,
         }
         if (out_kk_err != nullptr) *out_kk_err = rep.max_kk_err;
         if (out_f_sum_err != nullptr) *out_f_sum_err = rep.f_sum_rel_err;
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+NS_MAT_API int ns_mat_thermoelectric_bte_v21(double mu_eV,
+                                             double temp_K,
+                                             double* out_sigma_S_m,
+                                             double* out_seebeck_uV_K,
+                                             double* out_kappa_e_W_mK,
+                                             double* out_ZT) {
+    if (!std::isfinite(mu_eV) || mu_eV < -2.0 || mu_eV > 5.0 ||
+        !std::isfinite(temp_K) || temp_K < 50.0 || temp_K > 1500.0) {
+        return -1;
+    }
+    try {
+        oracle_v9::BTEThermoelectricParams p{};
+        p.mu_eV = mu_eV;
+        p.T_K = temp_K;
+        const auto res = v21::solve_bte_point(p, 32);
+        const auto rep = oracle_v9::verify_bte_point(p, res, false);
+        if (!rep.passed) return -2;
+        if (out_sigma_S_m != nullptr) *out_sigma_S_m = res.sigma_S_m;
+        if (out_seebeck_uV_K != nullptr) *out_seebeck_uV_K = res.seebeck_V_K * 1.0e6;
+        if (out_kappa_e_W_mK != nullptr) *out_kappa_e_W_mK = res.kappa_e_W_mK;
+        if (out_ZT != nullptr) *out_ZT = res.ZT;
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+NS_MAT_API int ns_mat_percolation_rrn_v22(int n_side,
+                                          double p_ceramic,
+                                          double* out_sigma_eff_mS_cm,
+                                          double* out_kirchhoff_err,
+                                          double* out_balance_err) {
+    if (n_side < 4 || n_side > 48 ||
+        !std::isfinite(p_ceramic) || p_ceramic < 0.0 || p_ceramic > 1.0) {
+        return -1;
+    }
+    try {
+        oracle_v9::RRNParams p{};
+        p.Nx = static_cast<std::size_t>(n_side);
+        p.Ny = static_cast<std::size_t>(n_side);
+        p.Nz = static_cast<std::size_t>(n_side);
+        p.p_ceramic = p_ceramic;
+        p.cg_tol = 1.0e-14;
+        const auto res = v22::solve_rrn_avx2(p);
+        const auto rep = oracle_v9::verify_rrn_3d(p, res);
+        if (!rep.passed) return -2;
+        if (out_sigma_eff_mS_cm != nullptr) *out_sigma_eff_mS_cm = res.sigma_eff_mS_cm;
+        if (out_kirchhoff_err != nullptr) *out_kirchhoff_err = rep.kirchhoff_rel_linf;
+        if (out_balance_err != nullptr) *out_balance_err = rep.current_balance_rel_err;
         return 0;
     } catch (...) {
         return -99;

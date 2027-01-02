@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Zero-CDN interactive SVG dashboard (site/index.html) from v1 through v8 silicon results."""
+"""Generate Zero-CDN interactive SVG dashboard (site/index.html) from v1 through v9 silicon results."""
 
 import json
 import pathlib
@@ -15,13 +15,14 @@ V5_PATH = ROOT / "results" / "mat_v5_results.json"
 V6_PATH = ROOT / "results" / "mat_v6_results.json"
 V7_PATH = ROOT / "results" / "mat_v7_results.json"
 V8_PATH = ROOT / "results" / "mat_v8_results.json"
+V9_PATH = ROOT / "results" / "mat_v9_results.json"
 OUT_PATH = ROOT / "site" / "index.html"
 
 
 def main() -> int:
-    for p in (V1_PATH, V2_PATH, V3_PATH, V4_PATH, V5_PATH, V6_PATH, V7_PATH, V8_PATH):
+    for p in (V1_PATH, V2_PATH, V3_PATH, V4_PATH, V5_PATH, V6_PATH, V7_PATH, V8_PATH, V9_PATH):
         if not p.exists():
-            print(f"ERROR: {p} not found. Run bench_mat through bench_mat_v8 first.", file=sys.stderr)
+            print(f"ERROR: {p} not found. Run bench_mat through bench_mat_v9 first.", file=sys.stderr)
             return 1
 
     d1 = json.loads(V1_PATH.read_text(encoding="utf-8"))
@@ -32,8 +33,12 @@ def main() -> int:
     d6 = json.loads(V6_PATH.read_text(encoding="utf-8"))
     d7 = json.loads(V7_PATH.read_text(encoding="utf-8"))
     d8 = json.loads(V8_PATH.read_text(encoding="utf-8"))
+    d9 = json.loads(V9_PATH.read_text(encoding="utf-8"))
 
-    for tag, d in (("v1", d1), ("v2", d2), ("v3", d3), ("v4", d4), ("v5", d5), ("v6", d6), ("v7", d7), ("v8", d8)):
+    for tag, d in (
+        ("v1", d1), ("v2", d2), ("v3", d3), ("v4", d4), ("v5", d5),
+        ("v6", d6), ("v7", d7), ("v8", d8), ("v9", d9),
+    ):
         if not d.get("measured_on_silicon", False) or d.get("gpu_measured", True):
             print(f"ERROR: {tag} silicon/GPU provenance flags invalid.", file=sys.stderr)
             return 1
@@ -102,7 +107,44 @@ def main() -> int:
     k_gr = kubo["graphene"]
     k_tmd = kubo["tmd_gapped"]
 
-    embedded_json = json.dumps({"v1": d1, "v2": d2, "v3": d3, "v4": d4, "v5": d5, "v6": d6, "v7": d7, "v8": d8})
+    # v9
+    bte = d9["boltzmann_thermoelectric"]
+    bte_wf = bte["wiedemann_franz"]
+    bte_map = bte["map_2d"]
+    bte_isos = bte["isotherms"]
+    rrn = d9["percolation_rrn_3d"]
+    rrn_fracs = rrn["fractions"]
+
+    embedded_json = json.dumps({
+        "v1": d1, "v2": d2, "v3": d3, "v4": d4, "v5": d5,
+        "v6": d6, "v7": d7, "v8": d8, "v9": d9,
+    })
+
+    v21_table_rows = [
+        (
+            f"<tr><td>{s['T_K']:.0f} K</td>"
+            f"<td class='accent'>{s['peak_ZT']:.4f}</td>"
+            f"<td>{s['opt_mu_eV']:+.3f} eV</td>"
+            f"<td>{s['opt_seebeck_uV_K']:.1f} &mu;V/K</td>"
+            f"<td>{s['opt_power_factor_mW_mK2']:.2f} mW/(m&middot;K&sup2;)</td>"
+            f"<td>{s['max_onsager_err']:.2e}</td>"
+            f"<td class='pass'>{'PASS' if s['oracle_verified'] else 'FAIL'}</td></tr>"
+        )
+        for s in bte_isos
+    ]
+
+    v22_table_rows = [
+        (
+            f"<tr><td>{f['p_ceramic']:.2f} ({f['realized_ceramic_frac']:.3f})</td>"
+            f"<td class='accent'>{f['sigma_eff_mS_cm']:.4f} mS/cm</td>"
+            f"<td>[{f['sigma_series_mS_cm']:.4f}, {f['sigma_parallel_mS_cm']:.3f}]</td>"
+            f"<td>{f['kirchhoff_rel_linf']:.2e}</td>"
+            f"<td>{f['current_balance_rel_err']:.2e}</td>"
+            f"<td>{f['cg_iters']}</td>"
+            f"<td class='pass'>{'PASS' if f['oracle_verified'] else 'FAIL'}</td></tr>"
+        )
+        for f in rrn_fracs
+    ]
 
     v19_table_rows = [
         (
@@ -379,7 +421,7 @@ def main() -> int:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NorthStar-Mat v8.0.0 — DFN Li-Ion Fast-Charge Battery, Kubo-Greenwood Optical Conductivity, Tight-Binding, NEGF, C ABI v8 &amp; Multi-Scale Physics Dashboard</title>
+<title>NorthStar-Mat v9.0.0 — Boltzmann Transport Thermoelectrics, 3D Percolation RRN Electrolytes, DFN Battery, Kubo Optical, C ABI v9 &amp; Multi-Scale Physics Dashboard</title>
 <style>
   :root {{
     --bg: #0b1017;
@@ -467,11 +509,93 @@ def main() -> int:
 <div class="wrap">
   <header>
     <div>
-      <h1>NorthStar-Mat v8.0.0</h1>
-      <div class="sub">Hardware-Verified DFN Spherical-Diffusion Li-Ion Battery Cell (v19), Kubo-Greenwood Optical Conductivity &amp; Kramers-Kronig Dielectric Spectrum (v20), Unified C ABI v8 &amp; Python SDK, Tight-Binding, NEGF, LBM, Phonons, Cahn-Hilliard, KMC, Quantum SCF, CI-NEB, GCMC, Ewald &amp; MLIP (x86_64 AVX2+FMA, {d8['omp_threads']}-Core OpenMP, Zero-CDN)</div>
+      <h1>NorthStar-Mat v9.0.0</h1>
+      <div class="sub">Hardware-Verified Semi-Classical Boltzmann Transport Thermoelectric Engine (v21), 3D Percolation Random-Resistor-Network Composite Electrolyte (v22), Unified C ABI v9 &amp; Python SDK, DFN Battery, Kubo Optical, Tight-Binding, NEGF, LBM, Phonons, Cahn-Hilliard, KMC, Quantum SCF, CI-NEB, GCMC, Ewald &amp; MLIP (x86_64 AVX2+FMA, {d9['omp_threads']}-Core OpenMP, Zero-CDN)</div>
     </div>
-    <span class="pill">V1 &ndash; V8 ORACLES VERIFIED &bull; C ABI v8 &bull; MEASURED ON SILICON (CPU)</span>
+    <span class="pill">V1 &ndash; V9 ORACLES VERIFIED &bull; C ABI v9 &bull; MEASURED ON SILICON (CPU)</span>
   </header>
+
+  <div class="section-title">v9.0.0 — Semi-Classical Boltzmann Transport Thermoelectrics (v21), 3D Percolation RRN Composite Electrolyte (v22) &amp; Unified C ABI v9</div>
+  <section class="kpis">
+    <div class="kpi">
+      <div class="kpi-label">v21 Bi2Te3 Peak ZT (E_g=0.15 eV)</div>
+      <div class="kpi-val green">{bte['peak_ZT']:.4f}</div>
+      <div class="kpi-sub">Wiedemann-Franz rel err = {bte_wf['rel_err']:.2e} &bull; Onsager err = {bte['max_onsager_err']:.1e}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">v21 2D (&mu;, T) Map ({bte_map['n_mu']}&times;{bte_map['n_T']}={bte_map['total_points']:,} pts)</div>
+      <div class="kpi-val">{bte_map['speedup_x']:.2f}x</div>
+      <div class="kpi-sub">{bte_map['scalar_ms']:.1f} ms scalar &rarr; {bte_map['omp_ms']:.1f} ms OpenMP &bull; diff = {bte_map['scalar_vs_omp_diff']:.1e}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">v22 3D Percolation Jump (20&times;20&times;20)</div>
+      <div class="kpi-val violet">{rrn['percolation_jump_x']:.2f}x</div>
+      <div class="kpi-sub">&sigma;(0.60)/&sigma;(0.15) across p_c&approx;0.3116 &bull; AVX2+OMP = {rrn['speedup_x']:.2f}x &bull; bal = {rrn['max_current_balance_err']:.1e}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Unified C ABI v9 + Python SDK</div>
+      <div class="kpi-val green">14 / 14 Exported</div>
+      <div class="kpi-sub">libnorthstar_mat.so (ABI v9) &bull; v5+v6+v7+v8+v9 Backwards-Compat PASS</div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>v21 Boltzmann Transport Thermoelectric (Bi2Te3-Class, 300&ndash;750 K)</h2>
+      <p class="desc">Two-band parabolic + bipolar narrow-gap Onsager integrals L_0, L_1, L_2 (rel err &lt; 1e-10 vs 16-pt Gauss-Legendre ORACLE_V9.sha256), degenerate Wiedemann-Franz Lorenz limit (&lt; 1e-3), and bipolar high-T roll-off.</p>
+      <div class="tabs" id="bte-tabs"></div>
+      <svg id="bte-svg" viewBox="0 0 540 310" role="img" aria-label="Boltzmann transport thermoelectric ZT, Seebeck, and power factor curves"></svg>
+      <div class="inspector" id="bte-info">Switch tabs to inspect Bi2Te3 ZT(&mu;), Seebeck S(&mu;), or Power Factor S&sup2;&sigma;(&mu;) across 300 K &ndash; 750 K.</div>
+    </div>
+    <div class="card">
+      <h2>v22 3D Percolation RRN Composite Electrolyte (20&times;20&times;20 = 8,000 Nodes)</h2>
+      <p class="desc">AVX2+FMA+OpenMP Jacobi-PCG Kirchhoff solver (&sigma;_ceramic=10.0 mS/cm, &sigma;_polymer=0.05 mS/cm): exact current balance (&lt; 1e-12), strict Wiener &amp; 3D Hashin-Shtrikman bounds, and 33.6x jump across p_c &approx; 0.3116.</p>
+      <div class="tabs" id="rrn-tabs"></div>
+      <svg id="rrn-svg" viewBox="0 0 540 310" role="img" aria-label="3D percolation random resistor network effective conductivity vs ceramic fraction"></svg>
+      <div class="inspector" id="rrn-info">Switch tabs to inspect log-scale percolation transition across p_c = 0.3116 or linear Wiener &amp; Hashin-Shtrikman bounds.</div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>v21 Bi2Te3 Thermoelectric Isotherms (E_g=0.15 eV, &kappa;_L=1.2 W/m&middot;K)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Temperature</th>
+            <th>Peak ZT</th>
+            <th>Optimal &mu;</th>
+            <th>Seebeck S</th>
+            <th>Power Factor</th>
+            <th>Onsager Err</th>
+            <th>Oracle v9</th>
+          </tr>
+        </thead>
+        <tbody>
+          {''.join(v21_table_rows)}
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>v22 3D Composite Electrolyte Percolation Sweep (20&times;20&times;20)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>p_ceramic (realized)</th>
+            <th>&sigma;_eff</th>
+            <th>Wiener Bounds</th>
+            <th>Kirchhoff</th>
+            <th>Balance Err</th>
+            <th>CG Iters</th>
+            <th>Oracle v9</th>
+          </tr>
+        </thead>
+        <tbody>
+          {''.join(v22_table_rows)}
+        </tbody>
+      </table>
+    </div>
+  </section>
 
   <div class="section-title">v8.0.0 — DFN Solid-State Li-Ion Fast-Charge Cell (v19), Kubo-Greenwood Optical Conductivity &amp; Kramers-Kronig (v20) &amp; Unified C ABI v8</div>
   <section class="kpis">
@@ -1152,6 +1276,178 @@ const D5 = ALL.v5;
 const D6 = ALL.v6;
 const D7 = ALL.v7;
 const D8 = ALL.v8;
+const D9 = ALL.v9;
+
+(function renderThermoelectricBTE() {{
+  const tabs = document.getElementById("bte-tabs");
+  const svg = document.getElementById("bte-svg");
+  const info = document.getElementById("bte-info");
+  const bte = D9.boltzmann_thermoelectric;
+  const modes = ["ZT(\u03bc)", "Seebeck S(\u03bc)", "Power Factor"];
+  const colors = ["#34d399", "#38bdf8", "#fbbf24", "#f87171"];
+  let active = 0;
+
+  function draw() {{
+    const W = 540, H = 310, padL = 58, padR = 20, padT = 24, padB = 42;
+    const pw = W - padL - padR, ph = H - padT - padB;
+    const muMin = -0.30, muMax = 0.50;
+    const sx = m => padL + ((m - muMin) / (muMax - muMin)) * pw;
+    let out = [];
+    out.push(`<line x1="${{padL}}" y1="${{padT + ph}}" x2="${{W - padR}}" y2="${{padT + ph}}" stroke="#334155" stroke-width="1.2"/>`);
+    out.push(`<line x1="${{padL}}" y1="${{padT}}" x2="${{padL}}" y2="${{padT + ph}}" stroke="#334155" stroke-width="1.2"/>`);
+    // Mark band gap [-0.15, 0.0]
+    const xEv = sx(-bte.E_g_eV).toFixed(1), xEc = sx(0.0).toFixed(1);
+    out.push(`<rect x="${{xEv}}" y="${{padT}}" width="${{(Number(xEc) - Number(xEv)).toFixed(1)}}" height="${{ph}}" fill="#a78bfa" fill-opacity="0.08"/>`);
+    out.push(`<text x="${{((Number(xEv) + Number(xEc)) / 2).toFixed(1)}}" y="${{padT + ph - 6}}" fill="#a78bfa" font-size="9" text-anchor="middle">E_g=0.15eV</text>`);
+
+    if (active === 0) {{
+      const maxY = 1.5;
+      const sy = y => padT + ph - (y / maxY) * ph;
+      for (let y = 0; y <= 1.51; y += 0.3) {{
+        const py = sy(y).toFixed(1);
+        out.push(`<line x1="${{padL}}" y1="${{py}}" x2="${{W - padR}}" y2="${{py}}" stroke="#1c2838" stroke-width="1"/>`);
+        out.push(`<text x="${{padL - 8}}" y="${{(Number(py) + 4).toFixed(1)}}" fill="#8b9bb0" font-size="10" text-anchor="end">${{y.toFixed(1)}}</text>`);
+      }}
+      bte.isotherms.forEach((s, idx) => {{
+        const pts = s.mu_eV.map((m, k) => `${{sx(m).toFixed(1)}},${{sy(s.ZT[k]).toFixed(1)}}`).join(" ");
+        out.push(`<polyline points="${{pts}}" fill="none" stroke="${{colors[idx % colors.length]}}" stroke-width="2.1"/>`);
+        out.push(`<text x="${{padL + 10 + idx * 88}}" y="${{padT + 14}}" fill="${{colors[idx % colors.length]}}" font-size="10" font-weight="600">${{s.T_K.toFixed(0)}} K (${{s.peak_ZT.toFixed(2)}})</text>`);
+      }});
+      out.push(`<text x="${{padL + pw / 2}}" y="${{H - 10}}" fill="#8b9bb0" font-size="11" text-anchor="middle">Chemical Potential &mu; (eV)</text>`);
+      out.push(`<text x="15" y="${{padT + ph / 2}}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${{padT + ph / 2}})">Figure of Merit ZT</text>`);
+      info.innerHTML = `<strong>v21 Bi2Te3 ZT(&mu;, T):</strong> Peak ZT = ${{bte.peak_ZT.toFixed(4)}} at 300 K (&mu; = -0.010 eV) with authentic bipolar roll-off at 600&ndash;750 K &bull; Degenerate Wiedemann-Franz rel err = ${{bte.wiedemann_franz.rel_err.toExponential(2)}}`;
+    }} else if (active === 1) {{
+      const minS = -350, maxS = 350;
+      const sy = v => padT + ph - ((v - minS) / (maxS - minS)) * ph;
+      [-300, -150, 0, 150, 300].forEach(v => {{
+        const py = sy(v).toFixed(1);
+        out.push(`<line x1="${{padL}}" y1="${{py}}" x2="${{W - padR}}" y2="${{py}}" stroke="${{v === 0 ? '#475569' : '#1c2838'}}" stroke-width="1"/>`);
+        out.push(`<text x="${{padL - 8}}" y="${{(Number(py) + 4).toFixed(1)}}" fill="#8b9bb0" font-size="10" text-anchor="end">${{v}}</text>`);
+      }});
+      bte.isotherms.forEach((s, idx) => {{
+        const pts = s.mu_eV.map((m, k) => `${{sx(m).toFixed(1)}},${{sy(Math.max(minS, Math.min(maxS, s.seebeck_uV_K[k]))).toFixed(1)}}`).join(" ");
+        out.push(`<polyline points="${{pts}}" fill="none" stroke="${{colors[idx % colors.length]}}" stroke-width="2.0"/>`);
+        out.push(`<text x="${{padL + 10 + idx * 72}}" y="${{padT + 14}}" fill="${{colors[idx % colors.length]}}" font-size="10" font-weight="600">${{s.T_K.toFixed(0)}} K</text>`);
+      }});
+      out.push(`<text x="${{padL + pw / 2}}" y="${{H - 10}}" fill="#8b9bb0" font-size="11" text-anchor="middle">Chemical Potential &mu; (eV)</text>`);
+      out.push(`<text x="15" y="${{padT + ph / 2}}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${{padT + ph / 2}})">Seebeck S (&mu;V/K)</text>`);
+      info.innerHTML = `<strong>Bipolar Seebeck Sign Reversal:</strong> S &gt; 0 (p-type valence holes) for &mu; &lt; -E_g, S &lt; 0 (n-type conduction electrons) for &mu; &gt; 0, with zero-crossing inside the 0.15 eV gap.`;
+    }} else {{
+      const maxPF = 35.0;
+      const sy = v => padT + ph - (Math.min(maxPF, v) / maxPF) * ph;
+      [0, 10, 20, 30].forEach(v => {{
+        const py = sy(v).toFixed(1);
+        out.push(`<line x1="${{padL}}" y1="${{py}}" x2="${{W - padR}}" y2="${{py}}" stroke="#1c2838" stroke-width="1"/>`);
+        out.push(`<text x="${{padL - 8}}" y="${{(Number(py) + 4).toFixed(1)}}" fill="#8b9bb0" font-size="10" text-anchor="end">${{v}}</text>`);
+      }});
+      bte.isotherms.forEach((s, idx) => {{
+        const pts = s.mu_eV.map((m, k) => `${{sx(m).toFixed(1)}},${{sy(s.power_factor_mW_mK2[k]).toFixed(1)}}`).join(" ");
+        out.push(`<polyline points="${{pts}}" fill="none" stroke="${{colors[idx % colors.length]}}" stroke-width="2.0"/>`);
+        out.push(`<text x="${{padL + 10 + idx * 72}}" y="${{padT + 14}}" fill="${{colors[idx % colors.length]}}" font-size="10" font-weight="600">${{s.T_K.toFixed(0)}} K</text>`);
+      }});
+      out.push(`<text x="${{padL + pw / 2}}" y="${{H - 10}}" fill="#8b9bb0" font-size="11" text-anchor="middle">Chemical Potential &mu; (eV)</text>`);
+      out.push(`<text x="15" y="${{padT + ph / 2}}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${{padT + ph / 2}})">Power Factor (mW/mK&sup2;)</text>`);
+      info.innerHTML = `<strong>Thermoelectric Power Factor S&sup2;&sigma;:</strong> Optimal doping balances rising conductivity &sigma; against falling |S|; 256&times;16 OpenMP 2D map runs in ${{bte.map_2d.omp_ms.toFixed(1)}} ms (${{bte.map_2d.speedup_x.toFixed(2)}}x speedup).`;
+    }}
+    svg.innerHTML = out.join("");
+  }}
+
+  modes.forEach((m, idx) => {{
+    const btn = document.createElement("button");
+    btn.className = "tab" + (idx === 0 ? " active" : "");
+    btn.textContent = m;
+    btn.onclick = () => {{
+      active = idx;
+      tabs.querySelectorAll(".tab").forEach((b, j) => b.classList.toggle("active", j === idx));
+      draw();
+    }};
+    tabs.appendChild(btn);
+  }});
+  draw();
+}})();
+
+(function renderPercolationRRN() {{
+  const tabs = document.getElementById("rrn-tabs");
+  const svg = document.getElementById("rrn-svg");
+  const info = document.getElementById("rrn-info");
+  const rrn = D9.percolation_rrn_3d;
+  const fracs = rrn.fractions;
+  const modes = ["Percolation Curve (log)", "Wiener & HS Bounds (linear)"];
+  let active = 0;
+
+  function draw() {{
+    const W = 540, H = 310, padL = 58, padR = 20, padT = 24, padB = 42;
+    const pw = W - padL - padR, ph = H - padT - padB;
+    const sx = p => padL + (p / 0.90) * pw;
+    let out = [];
+    out.push(`<line x1="${{padL}}" y1="${{padT + ph}}" x2="${{W - padR}}" y2="${{padT + ph}}" stroke="#334155" stroke-width="1.2"/>`);
+    out.push(`<line x1="${{padL}}" y1="${{padT}}" x2="${{padL}}" y2="${{padT + ph}}" stroke="#334155" stroke-width="1.2"/>`);
+
+    // Percolation threshold marker p_c = 0.3116
+    const xPc = sx(rrn.percolation_threshold_pc).toFixed(1);
+    out.push(`<line x1="${{xPc}}" y1="${{padT}}" x2="${{xPc}}" y2="${{padT + ph}}" stroke="#f87171" stroke-dasharray="4,3" stroke-width="1.3"/>`);
+    out.push(`<text x="${{(Number(xPc) + 5).toFixed(1)}}" y="${{padT + 14}}" fill="#f87171" font-size="10" font-weight="600">p_c &approx; 0.3116</text>`);
+
+    if (active === 0) {{
+      const minLog = -1.5, maxLog = 1.05; // 0.03 .. 11 mS/cm
+      const sy = v => padT + ph - ((Math.log10(Math.max(1e-3, v)) - minLog) / (maxLog - minLog)) * ph;
+      [0.05, 0.1, 0.5, 1.0, 5.0, 10.0].forEach(v => {{
+        const py = sy(v).toFixed(1);
+        out.push(`<line x1="${{padL}}" y1="${{py}}" x2="${{W - padR}}" y2="${{py}}" stroke="#1c2838" stroke-width="1"/>`);
+        out.push(`<text x="${{padL - 8}}" y="${{(Number(py) + 4).toFixed(1)}}" fill="#8b9bb0" font-size="10" text-anchor="end">${{v}}</text>`);
+      }});
+      const parPts = fracs.map(f => `${{sx(f.p_ceramic).toFixed(1)}},${{sy(f.sigma_parallel_mS_cm).toFixed(1)}}`).join(" ");
+      const serPts = fracs.map(f => `${{sx(f.p_ceramic).toFixed(1)}},${{sy(f.sigma_series_mS_cm).toFixed(1)}}`).join(" ");
+      const effPts = fracs.map(f => `${{sx(f.p_ceramic).toFixed(1)}},${{sy(f.sigma_eff_mS_cm).toFixed(1)}}`).join(" ");
+      out.push(`<polyline points="${{parPts}}" fill="none" stroke="#64748b" stroke-dasharray="4,3" stroke-width="1.4"/>`);
+      out.push(`<polyline points="${{serPts}}" fill="none" stroke="#64748b" stroke-dasharray="4,3" stroke-width="1.4"/>`);
+      out.push(`<polyline points="${{effPts}}" fill="none" stroke="#34d399" stroke-width="2.4"/>`);
+      fracs.forEach(f => {{
+        const cx = sx(f.p_ceramic).toFixed(1), cy = sy(f.sigma_eff_mS_cm).toFixed(1);
+        out.push(`<circle cx="${{cx}}" cy="${{cy}}" r="4.5" fill="#34d399" stroke="#0b1017" stroke-width="1.3"/>`);
+      }});
+      out.push(`<text x="${{padL + pw / 2}}" y="${{H - 10}}" fill="#8b9bb0" font-size="11" text-anchor="middle">Ceramic Volume Fraction p</text>`);
+      out.push(`<text x="15" y="${{padT + ph / 2}}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${{padT + ph / 2}})">&sigma;_eff (mS/cm, log)</text>`);
+      info.innerHTML = `<strong>3D Site Percolation Jump:</strong> &sigma;_eff jumps ${{rrn.percolation_jump_x.toFixed(2)}}x from p=0.15 (${{fracs[0].sigma_eff_mS_cm.toFixed(4)}} mS/cm) to p=0.60 (${{fracs[4].sigma_eff_mS_cm.toFixed(4)}} mS/cm) &bull; Max Kirchhoff residual = ${{rrn.max_kirchhoff_rel_linf.toExponential(2)}}`;
+    }} else {{
+      const maxS = 9.0;
+      const sy = v => padT + ph - (Math.min(maxS, v) / maxS) * ph;
+      [0, 2, 4, 6, 8].forEach(v => {{
+        const py = sy(v).toFixed(1);
+        out.push(`<line x1="${{padL}}" y1="${{py}}" x2="${{W - padR}}" y2="${{py}}" stroke="#1c2838" stroke-width="1"/>`);
+        out.push(`<text x="${{padL - 8}}" y="${{(Number(py) + 4).toFixed(1)}}" fill="#8b9bb0" font-size="10" text-anchor="end">${{v}}</text>`);
+      }});
+      const parPts = fracs.map(f => `${{sx(f.p_ceramic).toFixed(1)}},${{sy(f.sigma_parallel_mS_cm).toFixed(1)}}`).join(" ");
+      const hsUpPts = fracs.map(f => `${{sx(f.p_ceramic).toFixed(1)}},${{sy(f.hs_upper_mS_cm).toFixed(1)}}`).join(" ");
+      const hsLoPts = fracs.map(f => `${{sx(f.p_ceramic).toFixed(1)}},${{sy(f.hs_lower_mS_cm).toFixed(1)}}`).join(" ");
+      const effPts = fracs.map(f => `${{sx(f.p_ceramic).toFixed(1)}},${{sy(f.sigma_eff_mS_cm).toFixed(1)}}`).join(" ");
+      out.push(`<polyline points="${{parPts}}" fill="none" stroke="#64748b" stroke-dasharray="4,3" stroke-width="1.3"/>`);
+      out.push(`<polyline points="${{hsUpPts}}" fill="none" stroke="#a78bfa" stroke-dasharray="3,2" stroke-width="1.5"/>`);
+      out.push(`<polyline points="${{hsLoPts}}" fill="none" stroke="#a78bfa" stroke-dasharray="3,2" stroke-width="1.5"/>`);
+      out.push(`<polyline points="${{effPts}}" fill="none" stroke="#38bdf8" stroke-width="2.4"/>`);
+      fracs.forEach(f => {{
+        out.push(`<circle cx="${{sx(f.p_ceramic).toFixed(1)}}" cy="${{sy(f.sigma_eff_mS_cm).toFixed(1)}}" r="4.5" fill="#38bdf8" stroke="#0b1017" stroke-width="1.3"/>`);
+      }});
+      out.push(`<text x="${{padL + pw / 2}}" y="${{H - 10}}" fill="#8b9bb0" font-size="11" text-anchor="middle">Ceramic Volume Fraction p</text>`);
+      out.push(`<text x="15" y="${{padT + ph / 2}}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${{padT + ph / 2}})">&sigma;_eff (mS/cm)</text>`);
+      info.innerHTML = `<strong>Wiener &amp; Hashin-Shtrikman Bounds:</strong> Every 3D RRN solve strictly obeys &sigma;_series &le; &sigma;_eff &le; &sigma;_parallel with inflow/outflow balance &lt; ${{rrn.max_current_balance_err.toExponential(2)}} (${{rrn.speedup_x.toFixed(2)}}x AVX2+OMP speedup).`;
+    }}
+    svg.innerHTML = out.join("");
+  }}
+
+  modes.forEach((m, idx) => {{
+    const btn = document.createElement("button");
+    btn.className = "tab" + (idx === 0 ? " active" : "");
+    btn.textContent = m;
+    btn.onclick = () => {{
+      active = idx;
+      tabs.querySelectorAll(".tab").forEach((b, j) => b.classList.toggle("active", j === idx));
+      draw();
+    }};
+    tabs.appendChild(btn);
+  }});
+  draw();
+}})();
 
 (function renderDFNBattery() {{
   const tabs = document.getElementById("dfn-tabs");
@@ -2178,7 +2474,7 @@ const D8 = ALL.v8;
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(html, encoding="utf-8")
-    print(f"Generated Zero-CDN v8.0.0 dashboard: {OUT_PATH} ({len(html):,} bytes)")
+    print(f"Generated Zero-CDN v9.0.0 dashboard: {OUT_PATH} ({len(html):,} bytes)")
     return 0
 
 

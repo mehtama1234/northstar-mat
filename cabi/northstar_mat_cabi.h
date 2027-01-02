@@ -11,10 +11,10 @@ extern "C" {
 #define NS_MAT_API
 #endif
 
-/* Returns semantic version string ("8.0.0"). */
+/* Returns semantic version string ("9.0.0"). */
 NS_MAT_API const char* ns_mat_version(void);
 
-/* Returns integer ABI version (8). */
+/* Returns integer ABI version (9). */
 NS_MAT_API int ns_mat_abi_version(void);
 
 /*
@@ -150,6 +150,32 @@ NS_MAT_API int ns_mat_kubo_optical_v20(double gap_eV,
                                        double* out_metric,
                                        double* out_kk_err,
                                        double* out_f_sum_err);
+
+/*
+ * Evaluates the v21 Semi-Classical Boltzmann Transport Thermoelectric model
+ * (Bi2Te3-class, E_g=0.15 eV, kappa_L=1.2 W/(m*K)) and verifies against Oracle v9:
+ *   mu_eV in [-2.0, 5.0], temp_K in [50.0, 1500.0]
+ * Returns 0 on success, non-zero on invalid arguments or verification failure.
+ */
+NS_MAT_API int ns_mat_thermoelectric_bte_v21(double mu_eV,
+                                             double temp_K,
+                                             double* out_sigma_S_m,
+                                             double* out_seebeck_uV_K,
+                                             double* out_kappa_e_W_mK,
+                                             double* out_ZT);
+
+/*
+ * Solves the v22 AVX2+FMA 3D Percolation Random-Resistor-Network composite
+ * ceramic/polymer electrolyte (n_side x n_side x n_side) via Jacobi-PCG and
+ * verifies Kirchhoff conservation, current balance, and Wiener bounds against Oracle v9:
+ *   n_side in [4, 48], p_ceramic in [0.0, 1.0]
+ * Returns 0 on success, non-zero on invalid arguments or verification failure.
+ */
+NS_MAT_API int ns_mat_percolation_rrn_v22(int n_side,
+                                          double p_ceramic,
+                                          double* out_sigma_eff_mS_cm,
+                                          double* out_kirchhoff_err,
+                                          double* out_balance_err);
 
 #ifdef __cplusplus
 }

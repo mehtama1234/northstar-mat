@@ -12,13 +12,14 @@ import northstar_mat as nsm  # noqa: E402
 
 
 def main() -> int:
-    # 1. Exact v8.0.0 version & ABI version 8
+    # 1. Backwards-compatible v8+ version & ABI version >= 8
     ver = nsm.version()
-    assert ver == "8.0.0", f"Expected version 8.0.0, got {ver!r}"
+    major = int(ver.split(".")[0])
+    assert major >= 8, f"Expected version >= 8.0.0, got {ver!r}"
     print(f"[PASS] CABI_V8_01_ns_mat_version = {ver}")
 
     abi = nsm.abi_version()
-    assert abi == 8, f"Expected ABI version 8, got {abi}"
+    assert abi >= 8, f"Expected ABI version >= 8, got {abi}"
     print(f"[PASS] CABI_V8_02_ns_mat_abi_version = {abi}")
 
     # 2. ns_mat_dfn_battery_v19 (0C OCV, 1C, 3C, 5C monotonicity + mass conservation)

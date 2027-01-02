@@ -1,4 +1,4 @@
-"""Zero-dependency Python ctypes SDK for NorthStar-Mat v8.0.0 Unified C ABI."""
+"""Zero-dependency Python ctypes SDK for NorthStar-Mat v9.0.0 Unified C ABI."""
 
 from __future__ import annotations
 
@@ -20,6 +20,8 @@ __all__ = [
     "negf_transport_v18",
     "dfn_battery_v19",
     "kubo_optical_v20",
+    "thermoelectric_bte_v21",
+    "percolation_rrn_v22",
     "load_library",
 ]
 
@@ -147,6 +149,25 @@ def load_library(lib_path: str | os.PathLike[str] | None = None) -> ctypes.CDLL:
         ctypes.POINTER(ctypes.c_double),
     ]
     lib.ns_mat_kubo_optical_v20.restype = ctypes.c_int
+
+    lib.ns_mat_thermoelectric_bte_v21.argtypes = [
+        ctypes.c_double,
+        ctypes.c_double,
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.POINTER(ctypes.c_double),
+    ]
+    lib.ns_mat_thermoelectric_bte_v21.restype = ctypes.c_int
+
+    lib.ns_mat_percolation_rrn_v22.argtypes = [
+        ctypes.c_int,
+        ctypes.c_double,
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.POINTER(ctypes.c_double),
+    ]
+    lib.ns_mat_percolation_rrn_v22.restype = ctypes.c_int
 
     if lib_path is None:
         _LIB = lib
@@ -404,4 +425,57 @@ def kubo_optical_v20(
         "metric": metric.value,
         "kk_err": kk_err.value,
         "f_sum_err": f_sum_err.value,
+    }
+
+
+def thermoelectric_bte_v21(
+    mu_eV: float = -0.01,
+    temp_K: float = 300.0,
+) -> Dict[str, float]:
+    """Evaluate v21 Boltzmann Transport Thermoelectric (Bi2Te3-class) via ns_mat_thermoelectric_bte_v21."""
+    lib = load_library()
+    sigma = ctypes.c_double(0.0)
+    seebeck = ctypes.c_double(0.0)
+    kappa_e = ctypes.c_double(0.0)
+    zt = ctypes.c_double(0.0)
+    rc = lib.ns_mat_thermoelectric_bte_v21(
+        ctypes.c_double(mu_eV),
+        ctypes.c_double(temp_K),
+        ctypes.byref(sigma),
+        ctypes.byref(seebeck),
+        ctypes.byref(kappa_e),
+        ctypes.byref(zt),
+    )
+    if rc != 0:
+        raise RuntimeError(f"ns_mat_thermoelectric_bte_v21 failed with error code {rc}")
+    return {
+        "sigma_S_m": sigma.value,
+        "seebeck_uV_K": seebeck.value,
+        "kappa_e_W_mK": kappa_e.value,
+        "ZT": zt.value,
+    }
+
+
+def percolation_rrn_v22(
+    n_side: int = 20,
+    p_ceramic: float = 0.45,
+) -> Dict[str, float]:
+    """Solve v22 AVX2+FMA 3D Percolation RRN composite electrolyte via ns_mat_percolation_rrn_v22."""
+    lib = load_library()
+    sigma_eff = ctypes.c_double(0.0)
+    kirchhoff_err = ctypes.c_double(0.0)
+    balance_err = ctypes.c_double(0.0)
+    rc = lib.ns_mat_percolation_rrn_v22(
+        ctypes.c_int(n_side),
+        ctypes.c_double(p_ceramic),
+        ctypes.byref(sigma_eff),
+        ctypes.byref(kirchhoff_err),
+        ctypes.byref(balance_err),
+    )
+    if rc != 0:
+        raise RuntimeError(f"ns_mat_percolation_rrn_v22 failed with error code {rc}")
+    return {
+        "sigma_eff_mS_cm": sigma_eff.value,
+        "kirchhoff_err": kirchhoff_err.value,
+        "balance_err": balance_err.value,
     }

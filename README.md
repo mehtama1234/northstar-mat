@@ -1,44 +1,41 @@
-# NorthStar-Mat v8.0.0
+# NorthStar-Mat v9.0.0
 
-**Hardware-Verified Pseudo-2D (DFN) Spherical-Diffusion + Butler-Volmer Li-Ion Fast-Charge Cell (v19), Kubo-Greenwood Optical Conductivity & Kramers-Kronig Dielectric Spectrum (v20), Unified C ABI v8 (`libnorthstar_mat.so`) & Zero-Dep Python SDK, Tight-Binding Band Structure & SSH Topology (v17), NEGF Ballistic Quantum Transport (v18), D2Q9 LBM Porous-Electrode Flow, Crystal Phonon Dispersion, 2D Cahn-Hilliard Phase-Field, Rejection-Free BKL KMC, Quantum SCF, CI-NEB Transition-State Barriers, GCMC Nanoporous MOF CO2 Capture, 3D Smooth Ewald Electrostatics, Crystal Elastic Tensors, Multi-Objective Retrosynthesis, Many-Body EAM/MLIP & Drug Discovery Suite (C++20, AVX2+FMA, OpenMP)**
+**Hardware-Verified Semi-Classical Boltzmann Transport Thermoelectric Engine (v21), AVX2+OpenMP 3D Percolation Random-Resistor-Network Composite Solid-State Electrolyte (v22), Unified C ABI v9 (`libnorthstar_mat.so`) & Zero-Dep Python SDK, DFN Li-Ion Fast-Charge Cell (v19), Kubo-Greenwood Optical Conductivity & Kramers-Kronig Dielectric Spectrum (v20), Tight-Binding Band Structure & SSH Topology (v17), NEGF Ballistic Quantum Transport (v18), D2Q9 LBM Porous-Electrode Flow, Crystal Phonon Dispersion, 2D Cahn-Hilliard Phase-Field, Rejection-Free BKL KMC, Quantum SCF, CI-NEB Transition-State Barriers, GCMC Nanoporous MOF CO2 Capture, 3D Smooth Ewald Electrostatics, Crystal Elastic Tensors, Multi-Objective Retrosynthesis, Many-Body EAM/MLIP & Drug Discovery Suite (C++20, AVX2+FMA, OpenMP)**
 
-`NorthStar-Mat` is a self-contained, zero-dependency C++20 electrochemistry, optical-physics, condensed-matter, quantum-transport, mesoscale-fluid, lattice-dynamics, statistical-physics, phase-field, quantum-chemistry, atomistic, crystal-mechanics, retrosynthesis, solid-state battery, and drug-discovery suite built under a strict **"No Self-Grading"** engineering contract. Every spherical Li+ diffusion profile, optical conductivity & Kramers-Kronig dielectric pair, Bloch eigenpair, Zak phase, NEGF Dyson Green's function, Landauer transmission, LBM flow field, phonon eigenpair, phase-field trajectory, KMC propensity sum, SCF eigenpair, transition-state saddle, GCMC isotherm, electrostatic sum, elastic stiffness tensor, synthesis pathway, force/virial kernel, NVE/NVT trajectory, and docking score is independently verified against **eight SHA-256 frozen FP64 physics & chemistry oracles**:
-- **v1 Oracle (`oracle/md_oracle.hpp`, locked in `ORACLE.sha256`):** Preserved bit-exact from `v1.0.0`.
-- **v2 Oracle (`oracle/mlip_dock_oracle.hpp`, locked in `ORACLE_V2.sha256`):** Preserved bit-exact from `v2.0.0`.
-- **v3 Oracle (`oracle/mat_v3_oracle.hpp`, locked in `ORACLE_V3.sha256`):** Preserved bit-exact from `v3.0.0`.
-- **v4 Oracle (`oracle/mat_v4_oracle.hpp`, locked in `ORACLE_V4.sha256`):** Preserved bit-exact from `v4.0.0`.
-- **v5 Oracle (`oracle/mat_v5_oracle.hpp`, locked in `ORACLE_V5.sha256`):** Preserved bit-exact from `v5.0.0`.
-- **v6 Oracle (`oracle/mat_v6_oracle.hpp`, locked in `ORACLE_V6.sha256`):** Preserved bit-exact from `v6.0.0`.
-- **v7 Oracle (`oracle/mat_v7_oracle.hpp`, locked in `ORACLE_V7.sha256`):** Preserved bit-exact from `v7.0.0`.
-- **v8 Oracle (`oracle/mat_v8_oracle.hpp`, locked in `ORACLE_V8.sha256`):** Frozen exact FP64 Solid-State Li-Ion Spherical-Diffusion + Butler-Volmer Cell verifier (exact spherical Fickian Li+ mass conservation $|\int_0^R 4\pi r^2 c_s(r,t)\,dr - (M_0 - I t / F_{\text{eff}})| / M_0 < 10^{-11}$, exact zero-current OCV equilibrium $|V(I=0) - U_{\text{ocv}}(\theta)| < 10^{-12}$, strict rate voltage & Ragone monotonicity $V_{\text{avg}}(5C) < V_{\text{avg}}(3C) < V_{\text{avg}}(2C) < V_{\text{avg}}(1C) < V_{\text{avg}}(0.5C)$, and concentration bounds $0 < c_s < c_{\max}$) and Kubo-Greenwood Optical Conductivity & Dielectric Sum-Rule verifier (Graphene universal optical conductivity plateau $\sigma(\omega)/\sigma_0 \approx 1.0$ where $\sigma_0 = \frac{\pi e^2}{2h}$ `< 2e-2`, gapped 2D Dirac/TMD absorption onset at $\hbar\omega = \Delta = 1.6\text{ eV}$, exact Maclaurin Kramers-Kronig Hilbert-transform consistency between $\varepsilon_1(\omega)$ and $\varepsilon_2(\omega)$ `< 1e-6`, non-negativity $\varepsilon_2(\omega) \ge 0$, and exact optical $f$-sum rule $\int_0^\infty \omega \varepsilon_2(\omega)\,d\omega$ conservation `< 1e-10` vs independent microscopic dipole matrix sum).
+`NorthStar-Mat` is a self-contained, zero-dependency C++20 thermoelectric-transport, percolation-physics, electrochemistry, optical-physics, condensed-matter, quantum-transport, mesoscale-fluid, lattice-dynamics, statistical-physics, phase-field, quantum-chemistry, atomistic, crystal-mechanics, retrosynthesis, solid-state battery, and drug-discovery suite built under a strict **"No Self-Grading"** engineering contract. Every Onsager thermoelectric integral, 3D Kirchhoff potential field, spherical Li+ diffusion profile, optical conductivity & Kramers-Kronig dielectric pair, Bloch eigenpair, Zak phase, NEGF Dyson Green's function, Landauer transmission, LBM flow field, phonon eigenpair, phase-field trajectory, KMC propensity sum, SCF eigenpair, transition-state saddle, GCMC isotherm, electrostatic sum, elastic stiffness tensor, synthesis pathway, force/virial kernel, NVE/NVT trajectory, and docking score is independently verified against **nine SHA-256 frozen FP64 physics & chemistry oracles**:
+- **v1–v8 Oracles (`ORACLE.sha256` through `ORACLE_V8.sha256`):** All eight prior frozen FP64 physics & chemistry references preserved bit-exact.
+- **v9 Oracle (`oracle/mat_v9_oracle.hpp`, locked in `ORACLE_V9.sha256`):** Frozen exact FP64 Semi-Classical Boltzmann Transport Thermoelectric verifier (independent 16-point Gauss-Legendre Onsager integrals $L_n(\mu, T)$, exact transport identities $\sigma = e^2 L_0$, $S = -\frac{1}{e T}\frac{L_1}{L_0}$, $\kappa_e = \frac{1}{T}(L_2 - L_1^2/L_0)$, $ZT = \frac{S^2 \sigma T}{\kappa_e + \kappa_L}$ to `< 1e-10`, exact degenerate metallic Wiedemann-Franz Lorenz limit $L_0^{\text{WF}} = \frac{\pi^2}{3}(k_B/e)^2 = 2.44300455\times 10^{-8}\text{ W}\Omega/\text{K}^2$ to `< 1e-3`, positivity $\sigma > 0, \kappa_e > 0$, and `Bi2Te3`-class $ZT_{\max} > 1.2$) and 3D Percolation Random-Resistor-Network Composite Electrolyte verifier (exact 3D Kirchhoff nodal conservation $\|A V - b\|_\infty / \|b\|_\infty < 10^{-10}$, exact inflow = outflow current balance $|I_{\text{in}} - I_{\text{out}}| / I_{\text{in}} < 10^{-10}$, strict Wiener bounds $\sigma_{\text{series}} \le \sigma_{\text{eff}} \le \sigma_{\text{parallel}}$ + 3D Hashin-Shtrikman bounds, and strict percolation jump $\sigma_{\text{eff}}(p=0.60) > 10 \cdot \sigma_{\text{eff}}(p=0.15)$ across $p_c \approx 0.3116$).
 
 ---
 
-## Measured Silicon Results — v8.0.0 (4-Core x86_64 Intel Xeon AVX2+FMA, `g++ 13.3.0`, CPU Only)
+## Measured Silicon Results — v9.0.0 (4-Core x86_64 Intel Xeon AVX2+FMA, `g++ 13.3.0`, CPU Only)
 
-### v19 Pseudo-2D (DFN) Spherical Solid-Phase Diffusion + Butler-Volmer Li-Ion Fast-Charge Cell (`N_r = 64`)
-Conservative radial finite-volume Crank-Nicolson (`N_r = 64` spherical shells) coupled with symmetric Butler-Volmer intercalation kinetics & Arrhenius ohmic resistance (NMC811 / Li-metal solid-state cell), `0C` OCV equilibrium err = **`1.41e-13 V`**, and 64-point (`8` C-rates $\times$ `8` temperatures) OpenMP sweep speedup **`2.25x`** (`65.00 ms` scalar $\to$ `28.92 ms` OpenMP, max diff `< 1e-13`):
+### v21 Semi-Classical Boltzmann Transport Thermoelectric (`Bi2Te3`-class, $E_g = 0.15\text{ eV}$, $\kappa_L = 1.2\text{ W/(m K)}$)
+Two-band parabolic + bipolar narrow-gap Onsager solver across $\mu \in [-0.30, +0.50]\text{ eV}$ and $T \in \{300, 450, 600, 750\}\text{ K}$, degenerate metallic Wiedemann-Franz Lorenz check (`mu = 2.0 eV, 300 K`) = **`2.441662e-8`** vs $L_0^{\text{WF}} = 2.443005\times 10^{-8}$ (`rel_err = 5.50e-4 < 1e-3`), and 4-core OpenMP 2D $(\mu, T)$ map sweep (`256 × 16 = 4,096` points) speedup **`2.34x`** (`93.25 ms` scalar $\to$ `39.84 ms` OpenMP, max diff `0.00e+00`):
 
-| Discharge Rate | Current | $V_{\text{init}}$ | $V_{\text{avg}}$ | Specific Energy | Specific Power | Spherical Mass Err | Oracle v8 |
-|---|---:|---:|---:|---:|---:|---:|:---:|
-| `0.5C` | `1.75 A` | `4.2369 V` | **`3.8823 V`** | **`184.0 Wh/kg`** | `141.5 W/kg` | `6.41e-13` | PASS |
-| `1.0C` | `3.50 A` | `4.1941 V` | **`3.8412 V`** | **`182.1 Wh/kg`** | `280.1 W/kg` | `2.21e-13` | PASS |
-| `2.0C` | `7.00 A` | `4.1095 V` | **`3.7595 V`** | **`178.2 Wh/kg`** | `548.3 W/kg` | `2.17e-14` | PASS |
-| `3.0C` | `10.50 A` | `4.0266 V` | **`3.6787 V`** | **`174.4 Wh/kg`** | `804.7 W/kg` | `7.51e-14` | PASS |
-| `5.0C` | `17.50 A` | `3.8667 V` | **`3.5200 V`** | **`166.8 Wh/kg`** | **`1283.3 W/kg`** | `1.26e-14` | PASS |
+| Temperature | Peak $ZT$ | Optimal $\mu$ | Seebeck $S$ | Power Factor $S^2\sigma$ | Max Onsager Err | Oracle v9 |
+|---|---:|---:|---:|---:|---:|:---:|
+| `300 K` | **`1.3508`** | `-0.010 eV` | `-223.8 uV/K` | `12.15 mW/(m·K²)` | `5.72e-12` | PASS |
+| `450 K` | **`1.1381`** | `+0.010 eV` | `-178.9 uV/K` | `18.83 mW/(m·K²)` | `7.82e-13` | PASS |
+| `600 K` | **`0.8994`** | `+0.030 eV` | `-157.5 uV/K` | `24.18 mW/(m·K²)` | `2.37e-13` | PASS |
+| `750 K` | **`0.7570`** | `+0.060 eV` | `-140.7 uV/K` | `29.72 mW/(m·K²)` | `4.53e-13` | PASS |
 
-### v20 AVX2+OpenMP Kubo-Greenwood Optical Conductivity & Kramers-Kronig Dielectric Spectrum (`256×256` k-mesh, `256` Photon Energies)
-Interband dipole matrix elements $|\langle c,\mathbf{k} | \hbar \hat{v}_x | v,\mathbf{k} \rangle|^2$ across 2D Graphene ($\Delta = 0$) and a gapped 2D Dirac/TMD semiconductor ($\Delta = 1.6\text{ eV}$) with exact FP64 microscopic Dawson Kramers-Kronig dispersion:
+### v22 AVX2+OpenMP 3D Percolation Random-Resistor-Network Composite Electrolyte (`20×20×20 = 8,000` Nodes)
+3D cubic composite ceramic ($\sigma_{\text{high}} = 10.0\text{ mS/cm}$) + polymer ($\sigma_{\text{low}} = 0.05\text{ mS/cm}$) electrolyte solved via padded-SoA AVX2+FMA+OpenMP Jacobi-Preconditioned Conjugate Gradient: **33.56x** percolation conductivity jump across $p_c \approx 0.3116$ ($\sigma(0.60)/\sigma(0.15) = 2.4362 / 0.0726$), 18-solve sweep speedup **`3.54x`** (`198.40 ms` scalar $\to$ `56.05 ms` AVX2+OMP, diff `1.78e-15`):
 
-| 2D Material | Scalar | AVX2+OMP | Speedup | Optical Physics | Kramers-Kronig Err | $f$-Sum Rel Err | Oracle v8 |
-|---|---:|---:|---:|---|---:|---:|:---:|
-| 2D Graphene (`256×256`) | `715.73 ms` | **`245.29 ms`** | **2.92x** | $\sigma/\sigma_0 = \mathbf{1.00947}$ (max dev `1.50e-02`) | **`6.71e-08`** | **`1.52e-15`** | PASS |
-| 2D Gapped TMD ($\Delta = 1.6\text{ eV}$) | — | **`210.23 ms`** | — | Onset = `1.490 eV`, sub-gap max = **`8.99e-08`** | **`1.89e-09`** | **`9.04e-15`** | PASS |
+| $p_{\text{ceramic}}$ (Realized) | $\sigma_{\text{eff}}$ | Wiener Bounds $[\sigma_{\text{ser}}, \sigma_{\text{par}}]$ | Kirchhoff $\|AV-b\|_\infty/\|b\|_\infty$ | Current Balance $|I_{\text{in}}-I_{\text{out}}|/I_{\text{in}}$ | CG Iters | Oracle v9 |
+|---|---:|---|---:|---:|---:|:---:|
+| `0.15` (`0.152`) | **`0.0726 mS/cm`** | `[0.0589, 1.566]` | `1.19e-14` | `6.28e-14` | `373` | PASS |
+| `0.25` (`0.251`) | **`0.1210 mS/cm`** | `[0.0666, 2.543]` | `1.47e-14` | `3.38e-13` | `454` | PASS |
+| `0.32` (`0.316`) | **`0.2166 mS/cm`** | `[0.0730, 3.196]` | `1.19e-14` | `2.12e-14` | `440` | PASS |
+| `0.45` (`0.452`) | **`0.8607 mS/cm`** | `[0.0909, 4.552]` | `9.21e-15` | `9.39e-14` | `308` | PASS |
+| `0.60` (`0.609`) | **`2.4362 mS/cm`** | `[0.1268, 6.107]` | `1.21e-14` | `9.89e-14` | `231` | PASS |
+| `0.80` (`0.803`) | **`5.6161 mS/cm`** | `[0.2482, 8.036]` | `1.32e-14` | `4.99e-14` | `195` | PASS |
 
-### Unified Backwards-Compatible C ABI v8 (`lib/libnorthstar_mat.so`) & Zero-Dependency Python SDK (`python/northstar_mat`)
-Compiled with `-std=c++20 -O3 -march=native -fopenmp -fPIC -shared -Wall -Wextra -Werror` (0 warnings) exporting **12 stable C ABI symbols** verified E2E via `tests/test_cabi_v5.py`, `test_cabi_v6.py`, `test_cabi_v7.py`, and `test_cabi_v8.py`:
-- `ns_mat_version()` $\rightarrow$ `"8.0.0"`
-- `ns_mat_abi_version()` $\rightarrow$ `8`
+### Unified Backwards-Compatible C ABI v9 (`lib/libnorthstar_mat.so`) & Zero-Dependency Python SDK (`python/northstar_mat`)
+Compiled with `-std=c++20 -O3 -march=native -fopenmp -fPIC -shared -Wall -Wextra -Werror` (0 warnings) exporting **14 stable C ABI symbols** verified E2E via `tests/test_cabi_v5.py` through `tests/test_cabi_v9.py`:
+- `ns_mat_version()` $\rightarrow$ `"9.0.0"`
+- `ns_mat_abi_version()` $\rightarrow$ `9`
 - `ns_mat_md_step_512(...)` $\rightarrow$ `N = 512` NVE Verlet MD (`rel_energy_drift = 3.57e-06 < 1e-4`)
 - `ns_mat_ewald_madelung(...)` $\rightarrow$ NaCl Rock-Salt Madelung `1.7475645951` (`abs_err = 4.55e-10 < 1e-8`)
 - `ns_mat_cineb_barrier(...)` $\rightarrow$ Exact index-1 saddles for `LLZO` (`0.40571 eV`), `Li6PS5Cl` (`0.24881 eV`), `Li3YCl6` (`0.31456 eV`)
@@ -49,11 +46,15 @@ Compiled with `-std=c++20 -O3 -march=native -fopenmp -fPIC -shared -Wall -Wextra
 - `ns_mat_negf_transport_v18(...)` $\rightarrow$ 1D ballistic wire, symmetric RTD (`T(E_r) = 1.0`, NDR), and 2D nanoribbon quantized conductance (`Dyson < 1e-12`)
 - `ns_mat_dfn_battery_v19(...)` $\rightarrow$ DFN spherical-diffusion + Butler-Volmer Li-ion cell (`0C` OCV + `1C/3C/5C` monotonicity, `mass_err < 1e-11`)
 - `ns_mat_kubo_optical_v20(...)` $\rightarrow$ Kubo-Greenwood Graphene universal plateau & gapped 2D TMD (`KK < 1e-6`, `f-sum < 1e-10`)
+- `ns_mat_thermoelectric_bte_v21(...)` $\rightarrow$ `Bi2Te3` Boltzmann Transport Thermoelectric (`ZT = 1.3508`, degenerate Wiedemann-Franz `rel_err = 5.50e-4`)
+- `ns_mat_percolation_rrn_v22(...)` $\rightarrow$ AVX2+FMA 3D Percolation RRN Composite Electrolyte (`20×20×20`, `33.56x` jump, `balance < 1e-13`)
 
 ---
 
-## Measured Silicon Results — v7.0.0 through v1.0.0 (Preserved & Re-Verified)
+## Measured Silicon Results — v8.0.0 through v1.0.0 (Preserved & Re-Verified)
 
+- **v19 DFN Spherical-Diffusion + Butler-Volmer Li-Ion Cell (`N_r = 64`):** `0C` OCV err `1.41e-13 V`, `0.5C -> 5C` monotonic polarization (`184.0 -> 166.8 Wh/kg`), 64-pt OpenMP sweep `2.25x`, Oracle v8 PASS.
+- **v20 Kubo-Greenwood Optical Conductivity & Kramers-Kronig (`256×256` k-mesh):** Graphene universal plateau `1.00947` (`2.92x`, KK `6.71e-8`, $f$-sum `1.52e-15`), 2D TMD onset `1.490 eV`, Oracle v8 PASS.
 - **v17 Tight-Binding Band Structure, DOS & SSH Topology:** Graphene `256×256` DOS (`5.3–11.8x`, Dirac gap `2.16e-15 eV`), SSH Zak = `0` / $\pi$, 3D Si $sp^3$ (`1.2701 eV` indirect gap, `3.1–4.2x`), Oracle v7 PASS.
 - **v18 NEGF Ballistic Quantum Transport (`N_E = 2,048`):** 1D wire $\max|T-1| = 3.33\times 10^{-15}$, symmetric RTD $T(E_r) = 1.000000000000$ (NDR PVR `8.59x`), 2D ribbon (`3.0x`, `1–4 G_0` steps), Oracle v7 PASS.
 - **v15 D2Q9 BGK Lattice Boltzmann (`128x64` Poiseuille & Porous Electrode):** **4x–8x AVX2+FMA+OMP speedup**, `L2 < 1e-2`, mass err `< 1e-13`, Darcy $k = 2.6558$, $\tau = 1.1274$, Oracle v6 PASS.
@@ -74,16 +75,16 @@ Compiled with `-std=c++20 -O3 -march=native -fopenmp -fPIC -shared -Wall -Wextra
 
 ## Architecture
 
-- **`oracle/md_oracle.hpp` (`ORACLE.sha256`) through `oracle/mat_v7_oracle.hpp` (`ORACLE_V7.sha256`):** Seven preserved bit-exact frozen FP64 references.
-- **`oracle/mat_v8_oracle.hpp` (`ORACLE_V8.sha256`):** Frozen v8 FP64 reference (DFN spherical-diffusion + Butler-Volmer Li-ion cell and Kubo-Greenwood optical conductivity + Kramers-Kronig & $f$-sum rule).
-- **`solvers/v0..v18`:** Preserved v1–v7 engines.
-- **`solvers/v19_dfn_battery_cell.hpp`:** Conservative radial finite-volume Crank-Nicolson (`N_r = 64`) spherical Li+ diffusion + symmetric Butler-Volmer fast-charge battery cell solver with OpenMP 64-point thermal/C-rate sweep.
-- **`solvers/v20_kubo_optical.hpp`:** AVX2+FMA+OpenMP Kubo-Greenwood optical conductivity & microscopic Dawson Kramers-Kronig dielectric spectrum solver for 2D Graphene and gapped 2D Dirac/TMD semiconductors.
-- **`cabi/northstar_mat_cabi.h` & `cabi/northstar_mat_cabi.cpp`:** Unified backwards-compatible C ABI v8 compiled to `lib/libnorthstar_mat.so`.
-- **`python/northstar_mat/__init__.py`, `tests/test_cabi_v5.py`, `test_cabi_v6.py`, `test_cabi_v7.py`, `test_cabi_v8.py`:** Zero-dependency Python `ctypes` SDK and E2E v5+v6+v7+v8 test suites.
-- **`tests/test_oracle.cpp` (16), `test_v2_oracle.cpp` (18), `test_v3_oracle.cpp` (18), `test_v4_oracle.cpp` (18), `test_v5_oracle.cpp` (16), `test_v6_oracle.cpp` (18), `test_v7_oracle.cpp` (18), `test_v8_oracle.cpp` (18):** 140 positive & adversarial unit tests across all 8 frozen oracles.
-- **`bench/bench_mat.cpp`, `bench_mat_v2..v8.cpp`:** Silicon benchmarks writing `results/mat_v1..v8_results.json` (`measured_on_silicon: true`, `gpu_measured: false`).
-- **`scripts/build_site.py` & `site/index.html`:** Zero-CDN interactive SVG dashboard showcasing v1 through v8.
+- **`oracle/md_oracle.hpp` (`ORACLE.sha256`) through `oracle/mat_v8_oracle.hpp` (`ORACLE_V8.sha256`):** Eight preserved bit-exact frozen FP64 references.
+- **`oracle/mat_v9_oracle.hpp` (`ORACLE_V9.sha256`):** Frozen v9 FP64 reference (Semi-Classical Boltzmann Transport Thermoelectric Onsager + Wiedemann-Franz verifier and 3D Percolation Random-Resistor-Network Kirchhoff + Wiener/Hashin-Shtrikman verifier).
+- **`solvers/v0..v20`:** Preserved v1–v8 engines.
+- **`solvers/v21_boltzmann_thermoelectric.hpp`:** Two-band parabolic + bipolar narrow-gap Boltzmann Transport Thermoelectric solver (`Bi2Te3`-class) with composite 8-point Gauss-Legendre band-edge quadrature and 4-core OpenMP 2D $(\mu, T)$ sweep.
+- **`solvers/v22_percolation_rrn_3d.hpp`:** Padded-SoA AVX2+FMA+OpenMP Jacobi-Preconditioned Conjugate Gradient 3D Percolation Random-Resistor-Network composite ceramic/polymer electrolyte solver.
+- **`cabi/northstar_mat_cabi.h` & `cabi/northstar_mat_cabi.cpp`:** Unified backwards-compatible C ABI v9 compiled to `lib/libnorthstar_mat.so`.
+- **`python/northstar_mat/__init__.py`, `tests/test_cabi_v5..v9.py`:** Zero-dependency Python `ctypes` SDK and E2E v5+v6+v7+v8+v9 test suites.
+- **`tests/test_oracle.cpp` (16) through `tests/test_v9_oracle.cpp` (20):** 160 positive & adversarial unit tests across all 9 frozen oracles.
+- **`bench/bench_mat.cpp`, `bench_mat_v2..v9.cpp`:** Silicon benchmarks writing `results/mat_v1..v9_results.json` (`measured_on_silicon: true`, `gpu_measured: false`).
+- **`scripts/build_site.py` & `site/index.html`:** Zero-CDN interactive SVG dashboard showcasing v1 through v9.
 
 ## Reproduce All 4 Verification Gates
 
@@ -91,7 +92,7 @@ Compiled with `-std=c++20 -O3 -march=native -fopenmp -fPIC -shared -Wall -Wextra
 ./scripts/run_all_gates.sh
 ```
 
-1. **Gate 1:** `sha256sum -c ORACLE.sha256` through `ORACLE_V8.sha256` (all 8 frozen FP64 oracles)
-2. **Gate 2:** `-std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror` build + 140 adversarial oracle tests (v1–v8) + `lib/libnorthstar_mat.so` build + `python3 tests/test_cabi_v5.py`, `test_cabi_v6.py`, `test_cabi_v7.py`, and `test_cabi_v8.py`
-3. **Gate 3:** Full silicon benchmarks (`bench_mat` through `bench_mat_v8`) + strict JSON audits (v1–v8) + Zero-CDN `site/index.html` check
-4. **Gate 4:** AddressSanitizer + UndefinedBehaviorSanitizer (`-fsanitize=address,undefined`) on all 8 test suites and all 8 `--smoke` benchmarks
+1. **Gate 1:** `sha256sum -c ORACLE.sha256` through `ORACLE_V9.sha256` (all 9 frozen FP64 oracles)
+2. **Gate 2:** `-std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror` build + 160 adversarial oracle tests (v1–v9) + `lib/libnorthstar_mat.so` build + `python3 tests/test_cabi_v5.py` through `test_cabi_v9.py`
+3. **Gate 3:** Full silicon benchmarks (`bench_mat` through `bench_mat_v9`) + strict JSON audits (v1–v9) + Zero-CDN `site/index.html` check
+4. **Gate 4:** AddressSanitizer + UndefinedBehaviorSanitizer (`-fsanitize=address,undefined`) on all 9 test suites and all 9 `--smoke` benchmarks

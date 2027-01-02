@@ -14,7 +14,7 @@
     "lattice_a_A": 5.64,
     "computed": 1.74756459509,
     "exact": 1.74756459463,
-    "abs_err": 4.55338433625e-10,
+    "abs_err": 4.55340432026e-10,
     "verified": true
   },
   "ewald_benchmarks": [
@@ -23,12 +23,12 @@
       "box_L_A": 22.56,
       "alpha": 0.42,
       "k_max": 7,
-      "scalar_ms": 64.2264975,
-      "v7_avx2_ms": 2.7339873,
-      "speedup_x": 23.4918785102,
-      "force_linf_err": 5.35682609382e-15,
+      "scalar_ms": 56.7171885,
+      "v7_avx2_ms": 1.9721772,
+      "speedup_x": 28.7586675781,
+      "force_linf_err": 5.6760152134e-15,
       "energy_rel_err": 0,
-      "newton3_linf": 9.9364960704e-15,
+      "newton3_linf": 1.35447209004e-14,
       "potential_energy_eV": -2285.34124637,
       "verified": true
     },
@@ -37,18 +37,18 @@
       "box_L_A": 35.84,
       "alpha": 0.36,
       "k_max": 7,
-      "scalar_ms": 239.853648,
-      "v7_avx2_ms": 11.976581,
-      "speedup_x": 20.0268881411,
-      "force_linf_err": 1.7402745911e-14,
-      "energy_rel_err": 4.78047707229e-16,
-      "newton3_linf": 3.44169137634e-14,
+      "scalar_ms": 228.49452,
+      "v7_avx2_ms": 8.5200364,
+      "speedup_x": 26.8184910572,
+      "force_linf_err": 1.69586567011e-14,
+      "energy_rel_err": 5.97559634037e-16,
+      "newton3_linf": 2.17603712827e-14,
       "potential_energy_eV": -7610.07479395,
       "verified": true
     }
   ],
   "elastic_tensors": {
-    "runtime_ms": 137.875644,
+    "runtime_ms": 142.917808,
     "all_verified": true,
     "crystals": [
       {
@@ -60,12 +60,12 @@
         "C12_GPa": 1.34893309447,
         "C44_GPa": 1.34893309305,
         "K_VRH_GPa": 1.72412068739,
-        "G_VRH_GPa": 0.949930022875,
+        "G_VRH_GPa": 0.949930022874,
         "poisson_ratio": 0.267261180205,
-        "cauchy_pressure_GPa": 1.42053835361e-09,
-        "residual_pressure_GPa": 6.67596746835e-11,
+        "cauchy_pressure_GPa": 1.42068157238e-09,
+        "residual_pressure_GPa": 6.67596759109e-11,
         "born_stable": true,
-        "max_Cij_err_GPa": 8.69748717491e-13,
+        "max_Cij_err_GPa": 1.97353244857e-12,
         "oracle_verified": true
       },
       {
@@ -80,9 +80,9 @@
         "G_VRH_GPa": 22.8894795254,
         "poisson_ratio": 0.368610437339,
         "cauchy_pressure_GPa": 35.927529633,
-        "residual_pressure_GPa": -5.72287441256e-10,
+        "residual_pressure_GPa": -5.72286887743e-10,
         "born_stable": true,
-        "max_Cij_err_GPa": 1.14636122817e-09,
+        "max_Cij_err_GPa": 1.16116893878e-09,
         "oracle_verified": true
       },
       {
@@ -91,15 +91,15 @@
         "num_atoms": 64,
         "a0_A": 5.27046708271,
         "C11_GPa": 75.9629977921,
-        "C12_GPa": 18.6447882288,
+        "C12_GPa": 18.6447882286,
         "C44_GPa": 18.6447882236,
-        "K_VRH_GPa": 37.7508580832,
+        "K_VRH_GPa": 37.7508580831,
         "G_VRH_GPa": 22.1623714266,
-        "poisson_ratio": 0.254505996559,
-        "cauchy_pressure_GPa": 5.22665644098e-09,
+        "poisson_ratio": 0.254505996558,
+        "cauchy_pressure_GPa": 5.01174923784e-09,
         "residual_pressure_GPa": 1.06263432468e-09,
         "born_stable": true,
-        "max_Cij_err_GPa": 5.60919488635e-09,
+        "max_Cij_err_GPa": 5.68513769394e-09,
         "oracle_verified": true
       }
     ]
@@ -107,7 +107,7 @@
   "retrosynthesis": {
     "num_molecules": 40,
     "num_reactions": 220,
-    "runtime_ms": 54.678621,
+    "runtime_ms": 50.967781,
     "all_verified": true,
     "targets": [
       {

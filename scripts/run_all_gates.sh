@@ -6,11 +6,11 @@ cd "$ROOT_DIR"
 export OMP_WAIT_POLICY="${OMP_WAIT_POLICY:-PASSIVE}"
 
 echo "=================================================================="
-echo " NorthStar-Mat v8.0.0 — 4-Gate Hardware Verification Pipeline"
+echo " NorthStar-Mat v9.0.0 — 4-Gate Hardware Verification Pipeline"
 echo "=================================================================="
 
 echo ""
-echo "[Gate 1/4] Verifying Frozen v1..v8 FP64 Physics Oracles (SHA-256)..."
+echo "[Gate 1/4] Verifying Frozen v1..v9 FP64 Physics Oracles (SHA-256)..."
 sha256sum -c ORACLE.sha256
 sha256sum -c ORACLE_V2.sha256
 sha256sum -c ORACLE_V3.sha256
@@ -19,9 +19,10 @@ sha256sum -c ORACLE_V5.sha256
 sha256sum -c ORACLE_V6.sha256
 sha256sum -c ORACLE_V7.sha256
 sha256sum -c ORACLE_V8.sha256
+sha256sum -c ORACLE_V9.sha256
 
 echo ""
-echo "[Gate 2/4] Strict C++20 Build (-Wall -Wextra -Werror), 140 Oracle Tests (v1-v8), Unified C ABI v8 & Python SDK..."
+echo "[Gate 2/4] Strict C++20 Build (-Wall -Wextra -Werror), 160 Oracle Tests (v1-v9), Unified C ABI v9 & Python SDK..."
 mkdir -p build lib
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_oracle.cpp -o build/test_oracle
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_v2_oracle.cpp -o build/test_v2_oracle
@@ -31,6 +32,7 @@ g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_v5_or
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_v6_oracle.cpp -o build/test_v6_oracle
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_v7_oracle.cpp -o build/test_v7_oracle
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_v8_oracle.cpp -o build/test_v8_oracle
+g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror tests/test_v9_oracle.cpp -o build/test_v9_oracle
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_mat.cpp -o build/bench_mat
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_mat_v2.cpp -o build/bench_mat_v2
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_mat_v3.cpp -o build/bench_mat_v3
@@ -39,6 +41,7 @@ g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_mat_
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_mat_v6.cpp -o build/bench_mat_v6
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_mat_v7.cpp -o build/bench_mat_v7
 g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_mat_v8.cpp -o build/bench_mat_v8
+g++ -std=c++20 -O3 -march=native -fopenmp -Wall -Wextra -Werror bench/bench_mat_v9.cpp -o build/bench_mat_v9
 g++ -std=c++20 -O3 -march=native -fopenmp -fPIC -shared -Wall -Wextra -Werror cabi/northstar_mat_cabi.cpp -o lib/libnorthstar_mat.so
 
 ./build/test_oracle
@@ -49,13 +52,15 @@ g++ -std=c++20 -O3 -march=native -fopenmp -fPIC -shared -Wall -Wextra -Werror ca
 ./build/test_v6_oracle
 ./build/test_v7_oracle
 ./build/test_v8_oracle
+./build/test_v9_oracle
 python3 tests/test_cabi_v5.py
 python3 tests/test_cabi_v6.py
 python3 tests/test_cabi_v7.py
 python3 tests/test_cabi_v8.py
+python3 tests/test_cabi_v9.py
 
 echo ""
-echo "[Gate 3/4] Full Silicon Benchmarks (v1..v8) + JSON Audits + Zero-CDN Dashboard..."
+echo "[Gate 3/4] Full Silicon Benchmarks (v1..v9) + JSON Audits + Zero-CDN Dashboard..."
 ./build/bench_mat
 ./build/bench_mat_v2
 ./build/bench_mat_v3
@@ -64,6 +69,7 @@ echo "[Gate 3/4] Full Silicon Benchmarks (v1..v8) + JSON Audits + Zero-CDN Dashb
 ./build/bench_mat_v6
 ./build/bench_mat_v7
 ./build/bench_mat_v8
+./build/bench_mat_v9
 
 python3 - <<'PY'
 import json, pathlib
@@ -363,7 +369,42 @@ assert k_tmd["max_kk_err"] < 1e-6
 assert k_tmd["f_sum_rel_err"] < 1e-10
 assert k_tmd["min_eps2"] >= 0.0
 
-print("JSON Audit PASS (v1 + v2 + v3 + v4 + v5 + v6 + v7 + v8):")
+# Audit v9 results
+d9 = json.loads(pathlib.Path("results/mat_v9_results.json").read_text())
+assert d9["measured_on_silicon"] is True, "v9 measured_on_silicon must be true"
+assert d9["gpu_measured"] is False, "v9 gpu_measured must be false"
+assert d9["all_gates_verified"] is True, "v9 all_gates_verified must be true"
+
+bte = d9["boltzmann_thermoelectric"]
+assert bte["all_verified"] is True
+assert bte["peak_ZT"] > 1.2, f"v21 Bi2Te3 peak ZT {bte['peak_ZT']} <= 1.2"
+assert bte["max_onsager_err"] < 1e-10
+assert bte["wiedemann_franz"]["oracle_verified"] is True
+assert bte["wiedemann_franz"]["rel_err"] < 1e-3
+assert bte["map_2d"]["total_points"] == 4096
+assert bte["map_2d"]["scalar_vs_omp_diff"] < 1e-13
+assert bte["map_2d"]["speedup_x"] >= 1.4, f"v21 BTE 2D map speedup {bte['map_2d']['speedup_x']}x < 1.4x"
+assert len(bte["isotherms"]) == 4
+for s in bte["isotherms"]:
+    assert s["oracle_verified"] is True
+    assert s["max_onsager_err"] < 1e-10
+
+rrn = d9["percolation_rrn_3d"]
+assert rrn["all_verified"] is True
+assert rrn["total_nodes"] == 8000
+assert rrn["percolation_jump_ok"] is True and rrn["percolation_jump_x"] > 10.0
+assert rrn["max_kirchhoff_rel_linf"] < 1e-10
+assert rrn["max_current_balance_err"] < 1e-12
+assert rrn["scalar_vs_avx2_diff"] < 1e-10
+assert rrn["speedup_x"] >= 1.4, f"v22 3D RRN speedup {rrn['speedup_x']}x < 1.4x"
+assert len(rrn["fractions"]) == 6
+for f in rrn["fractions"]:
+    assert f["oracle_verified"] is True
+    assert f["wiener_bounds_ok"] is True
+    assert f["kirchhoff_rel_linf"] < 1e-10
+    assert f["current_balance_rel_err"] < 1e-12
+
+print("JSON Audit PASS (v1 + v2 + v3 + v4 + v5 + v6 + v7 + v8 + v9):")
 print(f"  v1 MD N=8192 speedup={md[-1]['speedup_nve_v2_vs_v0']:.1f}x, battery_gain={batt['conductivity_gain_x']:.2f}x")
 print(f"  v2 MLIP N=4096 speedup={mlip[-1]['speedup_x']:.1f}x, ||dF||_inf={mlip[-1]['force_linf_err']:.2e}")
 print(f"  v2 NVT Arrhenius Ea={arr['Ea_eV']:.4f} eV, R^2={arr['r2']:.4f}, max_dT={arr['max_temp_rel_err']*100:.2f}%")
@@ -383,6 +424,8 @@ print(f"  v7 Tight-Binding (v17): Graphene {gr['speedup_x']:.1f}x (Dirac gap={gr
 print(f"  v7 NEGF Transport (v18): 1D Wire max|T-1|={wire['max_ballistic_err']:.2e}, RTD T(E_r)={rtd['peak_resonance_T']:.12f} (NDR PVR={rtd['iv_pvr']:.2f}x), 2D Ribbon {rib['speedup_x']:.1f}x (Dyson={rib['pristine_dyson_err']:.2e})")
 print(f"  v8 DFN Battery (v19): 0C OCV err={dfn['ocv_err_V']:.2e} V, max mass_err={dfn['max_mass_rel_err']:.2e}, 64-pt sweep={dfn['sweep_speedup_x']:.2f}x, V_avg(0.5C->5C)={dfn['rates'][0]['V_avg_V']:.3f}->{dfn['rates'][-1]['V_avg_V']:.3f} V")
 print(f"  v8 Kubo Optical (v20): Graphene {k_gr['speedup_x']:.2f}x (plateau={k_gr['plateau_mean']:.4f}, KK={k_gr['max_kk_err']:.2e}, f-sum={k_gr['f_sum_rel_err']:.2e}), 2D TMD onset={k_tmd['onset_energy_eV']:.2f} eV (KK={k_tmd['max_kk_err']:.2e})")
+print(f"  v9 Boltzmann Thermoelectric (v21): Bi2Te3 peak ZT={bte['peak_ZT']:.4f}, WF rel_err={bte['wiedemann_franz']['rel_err']:.2e}, Onsager={bte['max_onsager_err']:.2e}, 4096-pt map={bte['map_2d']['speedup_x']:.2f}x")
+print(f"  v9 3D Percolation RRN (v22): 20x20x20 jump={rrn['percolation_jump_x']:.2f}x, Kirchhoff={rrn['max_kirchhoff_rel_linf']:.2e}, bal={rrn['max_current_balance_err']:.2e}, AVX2+OMP={rrn['speedup_x']:.2f}x")
 PY
 
 python3 scripts/build_site.py
@@ -393,7 +436,7 @@ fi
 echo "Zero-CDN check PASS (0 external HTTP/HTTPS links in site/index.html)."
 
 echo ""
-echo "[Gate 4/4] AddressSanitizer + UndefinedBehaviorSanitizer Audit (v1..v8)..."
+echo "[Gate 4/4] AddressSanitizer + UndefinedBehaviorSanitizer Audit (v1..v9)..."
 g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fopenmp \
     -Wall -Wextra -Werror tests/test_oracle.cpp -o build/test_oracle_san
 g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fopenmp \
@@ -411,6 +454,8 @@ g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fope
 g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fopenmp \
     -Wall -Wextra -Werror tests/test_v8_oracle.cpp -o build/test_v8_oracle_san
 g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fopenmp \
+    -Wall -Wextra -Werror tests/test_v9_oracle.cpp -o build/test_v9_oracle_san
+g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fopenmp \
     -Wall -Wextra -Werror bench/bench_mat.cpp -o build/bench_mat_san
 g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fopenmp \
     -Wall -Wextra -Werror bench/bench_mat_v2.cpp -o build/bench_mat_v2_san
@@ -426,6 +471,8 @@ g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fope
     -Wall -Wextra -Werror bench/bench_mat_v7.cpp -o build/bench_mat_v7_san
 g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fopenmp \
     -Wall -Wextra -Werror bench/bench_mat_v8.cpp -o build/bench_mat_v8_san
+g++ -std=c++20 -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fopenmp \
+    -Wall -Wextra -Werror bench/bench_mat_v9.cpp -o build/bench_mat_v9_san
 
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/test_oracle_san
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/test_v2_oracle_san
@@ -435,6 +482,7 @@ ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:hal
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/test_v6_oracle_san
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/test_v7_oracle_san
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/test_v8_oracle_san
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/test_v9_oracle_san
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/bench_mat_san --smoke
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/bench_mat_v2_san --smoke
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/bench_mat_v3_san --smoke
@@ -443,8 +491,9 @@ ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:hal
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/bench_mat_v6_san --smoke
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/bench_mat_v7_san --smoke
 ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/bench_mat_v8_san --smoke
+ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 UBSAN_OPTIONS=print_stacktrace=1:halt_on_error=1 ./build/bench_mat_v9_san --smoke
 
 echo ""
 echo "=================================================================="
-echo " ALL 4 GATES (v1..v8 + C ABI v8) PASSED ZERO ERRORS!"
+echo " ALL 4 GATES (v1..v9 + C ABI v9) PASSED ZERO ERRORS!"
 echo "=================================================================="
