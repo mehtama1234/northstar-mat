@@ -12,13 +12,14 @@ import northstar_mat as nsm  # noqa: E402
 
 
 def main() -> int:
-    # 1. Exact v7.0.0 version & ABI version 7
+    # 1. Backwards-compatible v7+ version & ABI version >= 7
     ver = nsm.version()
-    assert ver == "7.0.0", f"Expected version 7.0.0, got {ver!r}"
+    major = int(ver.split(".")[0])
+    assert major >= 7, f"Expected version >= 7.0.0, got {ver!r}"
     print(f"[PASS] CABI_V7_01_ns_mat_version = {ver}")
 
     abi = nsm.abi_version()
-    assert abi == 7, f"Expected ABI version 7, got {abi}"
+    assert abi >= 7, f"Expected ABI version >= 7, got {abi}"
     print(f"[PASS] CABI_V7_02_ns_mat_abi_version = {abi}")
 
     # 2. ns_mat_tight_binding_v17 (Graphene, SSH Trivial, SSH Topological, Silicon sp3)

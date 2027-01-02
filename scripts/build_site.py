@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Zero-CDN interactive SVG dashboard (site/index.html) from v1 through v7 silicon results."""
+"""Generate Zero-CDN interactive SVG dashboard (site/index.html) from v1 through v8 silicon results."""
 
 import json
 import pathlib
@@ -14,13 +14,14 @@ V4_PATH = ROOT / "results" / "mat_v4_results.json"
 V5_PATH = ROOT / "results" / "mat_v5_results.json"
 V6_PATH = ROOT / "results" / "mat_v6_results.json"
 V7_PATH = ROOT / "results" / "mat_v7_results.json"
+V8_PATH = ROOT / "results" / "mat_v8_results.json"
 OUT_PATH = ROOT / "site" / "index.html"
 
 
 def main() -> int:
-    for p in (V1_PATH, V2_PATH, V3_PATH, V4_PATH, V5_PATH, V6_PATH, V7_PATH):
+    for p in (V1_PATH, V2_PATH, V3_PATH, V4_PATH, V5_PATH, V6_PATH, V7_PATH, V8_PATH):
         if not p.exists():
-            print(f"ERROR: {p} not found. Run bench_mat through bench_mat_v7 first.", file=sys.stderr)
+            print(f"ERROR: {p} not found. Run bench_mat through bench_mat_v8 first.", file=sys.stderr)
             return 1
 
     d1 = json.loads(V1_PATH.read_text(encoding="utf-8"))
@@ -30,8 +31,9 @@ def main() -> int:
     d5 = json.loads(V5_PATH.read_text(encoding="utf-8"))
     d6 = json.loads(V6_PATH.read_text(encoding="utf-8"))
     d7 = json.loads(V7_PATH.read_text(encoding="utf-8"))
+    d8 = json.loads(V8_PATH.read_text(encoding="utf-8"))
 
-    for tag, d in (("v1", d1), ("v2", d2), ("v3", d3), ("v4", d4), ("v5", d5), ("v6", d6), ("v7", d7)):
+    for tag, d in (("v1", d1), ("v2", d2), ("v3", d3), ("v4", d4), ("v5", d5), ("v6", d6), ("v7", d7), ("v8", d8)):
         if not d.get("measured_on_silicon", False) or d.get("gpu_measured", True):
             print(f"ERROR: {tag} silicon/GPU provenance flags invalid.", file=sys.stderr)
             return 1
@@ -93,7 +95,44 @@ def main() -> int:
     negf_rtd = negf["rtd_double_barrier"]
     negf_rib = negf["ribbon_2d"]
 
-    embedded_json = json.dumps({"v1": d1, "v2": d2, "v3": d3, "v4": d4, "v5": d5, "v6": d6, "v7": d7})
+    # v8
+    dfn = d8["dfn_battery_cell"]
+    dfn_rates = dfn["rates"]
+    kubo = d8["kubo_optical"]
+    k_gr = kubo["graphene"]
+    k_tmd = kubo["tmd_gapped"]
+
+    embedded_json = json.dumps({"v1": d1, "v2": d2, "v3": d3, "v4": d4, "v5": d5, "v6": d6, "v7": d7, "v8": d8})
+
+    v19_table_rows = [
+        (
+            f"<tr><td>{r['C_rate']:.1f}C ({r['I_A']:.2f} A)</td>"
+            f"<td>{r['V_init_V']:.4f} V</td><td>{r['V_avg_V']:.4f} V</td>"
+            f"<td>{r['specific_energy_Wh_kg']:.1f} Wh/kg</td>"
+            f"<td class='accent'>{r['specific_power_W_kg']:.1f} W/kg</td>"
+            f"<td>{r['final_mass_rel_err']:.2e}</td>"
+            f"<td class='pass'>{'PASS' if r['oracle_verified'] else 'FAIL'}</td></tr>"
+        )
+        for r in dfn_rates
+    ]
+
+    v20_table_rows = [
+        (
+            f"<tr><td>2D Graphene ({k_gr['nk']}&times;{k_gr['nk']} k-mesh)</td>"
+            f"<td>{k_gr['scalar_ms']:.1f} ms</td><td>{k_gr['avx2_omp_ms']:.1f} ms</td>"
+            f"<td class='accent'>{k_gr['speedup_x']:.2f}x</td>"
+            f"<td>&sigma;/&sigma;_0 = {k_gr['plateau_mean']:.5f} (dev={k_gr['plateau_max_err']:.2e})</td>"
+            f"<td>{k_gr['max_kk_err']:.2e}</td><td>{k_gr['f_sum_rel_err']:.2e}</td>"
+            f"<td class='pass'>{'PASS' if k_gr['oracle_verified'] else 'FAIL'}</td></tr>"
+        ),
+        (
+            f"<tr><td>2D Gapped Dirac / TMD (&Delta;={k_tmd['gap_eV']:.1f} eV)</td>"
+            f"<td>&mdash;</td><td>{k_tmd['avx2_omp_ms']:.1f} ms</td><td>&mdash;</td>"
+            f"<td>Onset={k_tmd['onset_energy_eV']:.3f} eV, subgap={k_tmd['subgap_max_sigma']:.1e}</td>"
+            f"<td>{k_tmd['max_kk_err']:.2e}</td><td>{k_tmd['f_sum_rel_err']:.2e}</td>"
+            f"<td class='pass'>{'PASS' if k_tmd['oracle_verified'] else 'FAIL'}</td></tr>"
+        ),
+    ]
 
     v17_table_rows = [
         (
@@ -340,7 +379,7 @@ def main() -> int:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NorthStar-Mat v7.0.0 — Tight-Binding Band Structure, SSH Topology, NEGF Quantum Transport, C ABI v7 &amp; Multi-Scale Physics Dashboard</title>
+<title>NorthStar-Mat v8.0.0 — DFN Li-Ion Fast-Charge Battery, Kubo-Greenwood Optical Conductivity, Tight-Binding, NEGF, C ABI v8 &amp; Multi-Scale Physics Dashboard</title>
 <style>
   :root {{
     --bg: #0b1017;
@@ -428,11 +467,94 @@ def main() -> int:
 <div class="wrap">
   <header>
     <div>
-      <h1>NorthStar-Mat v7.0.0</h1>
-      <div class="sub">Hardware-Verified Tight-Binding Band Structure &amp; SSH Topology (v17), NEGF Ballistic Quantum Transport (v18), Unified C ABI v7 &amp; Python SDK, D2Q9 LBM, Crystal Phonons, Cahn-Hilliard, BKL KMC, Quantum SCF, CI-NEB, GCMC MOF, 3D Ewald, Elastic Tensors &amp; MLIP (x86_64 AVX2+FMA, {d7['hardware']['omp_threads']}-Core OpenMP, Zero-CDN)</div>
+      <h1>NorthStar-Mat v8.0.0</h1>
+      <div class="sub">Hardware-Verified DFN Spherical-Diffusion Li-Ion Battery Cell (v19), Kubo-Greenwood Optical Conductivity &amp; Kramers-Kronig Dielectric Spectrum (v20), Unified C ABI v8 &amp; Python SDK, Tight-Binding, NEGF, LBM, Phonons, Cahn-Hilliard, KMC, Quantum SCF, CI-NEB, GCMC, Ewald &amp; MLIP (x86_64 AVX2+FMA, {d8['omp_threads']}-Core OpenMP, Zero-CDN)</div>
     </div>
-    <span class="pill">V1 &ndash; V7 ORACLES VERIFIED &bull; C ABI v7 &bull; MEASURED ON SILICON (CPU)</span>
+    <span class="pill">V1 &ndash; V8 ORACLES VERIFIED &bull; C ABI v8 &bull; MEASURED ON SILICON (CPU)</span>
   </header>
+
+  <div class="section-title">v8.0.0 — DFN Solid-State Li-Ion Fast-Charge Cell (v19), Kubo-Greenwood Optical Conductivity &amp; Kramers-Kronig (v20) &amp; Unified C ABI v8</div>
+  <section class="kpis">
+    <div class="kpi">
+      <div class="kpi-label">v19 DFN 64-pt Thermal/C-Rate Sweep</div>
+      <div class="kpi-val">{dfn['sweep_speedup_x']:.2f}x</div>
+      <div class="kpi-sub">N_r={dfn['N_r']} Crank-Nicolson &bull; max mass err = {dfn['max_mass_rel_err']:.1e} &bull; 0C OCV err = {dfn['ocv_err_V']:.1e} V</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">v19 Ragone Trade-off (0.5C &rarr; 5C)</div>
+      <div class="kpi-val green">{dfn_rates[0]['specific_energy_Wh_kg']:.1f} &rarr; {dfn_rates[-1]['specific_energy_Wh_kg']:.1f} Wh/kg</div>
+      <div class="kpi-sub">V_avg: {dfn_rates[0]['V_avg_V']:.3f} &rarr; {dfn_rates[-1]['V_avg_V']:.3f} V &bull; Peak {dfn_rates[-1]['specific_power_W_kg']:.0f} W/kg</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">v20 Kubo Optical ({k_gr['nk']}&times;{k_gr['nk']} k-mesh)</div>
+      <div class="kpi-val violet">{k_gr['speedup_x']:.2f}x</div>
+      <div class="kpi-sub">Graphene &sigma;/&sigma;_0 = {k_gr['plateau_mean']:.4f} &bull; KK err = {k_gr['max_kk_err']:.1e} &bull; f-sum = {k_gr['f_sum_rel_err']:.1e}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Unified C ABI v8 + Python SDK</div>
+      <div class="kpi-val green">12 / 12 Exported</div>
+      <div class="kpi-sub">libnorthstar_mat.so (ABI v8) &bull; v5+v6+v7+v8 Backwards-Compat PASS</div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>v19 DFN Spherical-Diffusion + Butler-Volmer Li-Ion Cell</h2>
+      <p class="desc">Conservative radial finite-volume Crank-Nicolson (N_r=64, mass conservation &lt; 1e-11), exact 0C OCV equilibrium (&lt; 1e-12), and monotonic fast-charge voltage &amp; Ragone polarization across 0.5C&ndash;5C (ORACLE_V8.sha256).</p>
+      <div class="tabs" id="dfn-tabs"></div>
+      <svg id="dfn-svg" viewBox="0 0 540 310" role="img" aria-label="DFN Li-ion battery cell discharge and Ragone plots"></svg>
+      <div class="inspector" id="dfn-info">Switch tabs to inspect 0.5C&ndash;5C discharge voltage curves, Ragone specific-energy vs power trade-off, or 5C spherical radial Li+ concentration gradient.</div>
+    </div>
+    <div class="card">
+      <h2>v20 Kubo-Greenwood Optical Conductivity &amp; Kramers-Kronig Spectrum</h2>
+      <p class="desc">256&times;256 AVX2+OpenMP k-mesh interband dipole matrix elements: Graphene universal &sigma;(&omega;)=&pi;e&sup2;/(2h) plateau, gapped 2D TMD (&Delta;=1.6 eV) onset, exact Kramers-Kronig (&lt; 1e-6) &amp; optical f-sum rule (&lt; 1e-10).</p>
+      <div class="tabs" id="kubo-tabs"></div>
+      <svg id="kubo-svg" viewBox="0 0 540 310" role="img" aria-label="Kubo-Greenwood optical conductivity and dielectric spectrum"></svg>
+      <div class="inspector" id="kubo-info">Switch tabs to inspect Graphene vs 2D TMD optical conductivity &sigma;/&sigma;_0 or Kramers-Kronig dielectric pair (&epsilon;_1, &epsilon;_2).</div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>v19 DFN Multi-C-Rate Fast-Charge Benchmark (NMC811 / Li-Metal, N_r=64)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>C-Rate (Current)</th>
+            <th>V_init</th>
+            <th>V_avg</th>
+            <th>Specific Energy</th>
+            <th>Specific Power</th>
+            <th>Mass Rel Err</th>
+            <th>Oracle v8</th>
+          </tr>
+        </thead>
+        <tbody>
+          {''.join(v19_table_rows)}
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>v20 Kubo-Greenwood Optical &amp; Dielectric Sum-Rule Benchmark (256 Photon E)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>2D Material</th>
+            <th>Scalar</th>
+            <th>AVX2+OMP</th>
+            <th>Speedup</th>
+            <th>Optical Physics</th>
+            <th>KK Err</th>
+            <th>f-Sum Err</th>
+            <th>Oracle v8</th>
+          </tr>
+        </thead>
+        <tbody>
+          {''.join(v20_table_rows)}
+        </tbody>
+      </table>
+    </div>
+  </section>
 
   <div class="section-title">v7.0.0 — Tight-Binding Electronic Band Structure &amp; Topology (v17), NEGF Ballistic Quantum Transport (v18) &amp; Unified C ABI v7</div>
   <section class="kpis">
@@ -1029,6 +1151,161 @@ const D4 = ALL.v4;
 const D5 = ALL.v5;
 const D6 = ALL.v6;
 const D7 = ALL.v7;
+const D8 = ALL.v8;
+
+(function renderDFNBattery() {{
+  const tabs = document.getElementById("dfn-tabs");
+  const svg = document.getElementById("dfn-svg");
+  const info = document.getElementById("dfn-info");
+  const dfn = D8.dfn_battery_cell;
+  const modes = ["Discharge V(DOD)", "Ragone Plot", "5C Radial Li+"];
+  const colors = ["#34d399", "#38bdf8", "#a78bfa", "#fbbf24", "#f87171"];
+  let active = 0;
+
+  function draw() {{
+    const W = 540, H = 310, padL = 56, padR = 20, padT = 24, padB = 42;
+    const pw = W - padL - padR, ph = H - padT - padB;
+    let out = [];
+    out.push(`<line x1="${{padL}}" y1="${{padT + ph}}" x2="${{W - padR}}" y2="${{padT + ph}}" stroke="#334155" stroke-width="1.2"/>`);
+    out.push(`<line x1="${{padL}}" y1="${{padT}}" x2="${{padL}}" y2="${{padT + ph}}" stroke="#334155" stroke-width="1.2"/>`);
+
+    if (active === 0) {{
+      const minV = 3.0, maxV = 4.4;
+      const sx = f => padL + f * pw;
+      const sy = v => padT + ph - ((v - minV) / (maxV - minV)) * ph;
+      for (let v = 3.0; v <= 4.41; v += 0.2) {{
+        const y = sy(v).toFixed(1);
+        out.push(`<line x1="${{padL}}" y1="${{y}}" x2="${{W - padR}}" y2="${{y}}" stroke="#1c2838" stroke-width="1"/>`);
+        out.push(`<text x="${{padL - 8}}" y="${{(Number(y) + 4).toFixed(1)}}" fill="#8b9bb0" font-size="10" text-anchor="end">${{v.toFixed(1)}}V</text>`);
+      }}
+      dfn.rates.forEach((r, idx) => {{
+        const tf = Math.max(1e-9, r.t_final_s);
+        const pts = r.t_grid_s.map((t, k) => `${{sx(t / tf).toFixed(1)}},${{sy(r.V_grid_V[k]).toFixed(1)}}`).join(" ");
+        out.push(`<polyline points="${{pts}}" fill="none" stroke="${{colors[idx % colors.length]}}" stroke-width="2.1"/>`);
+        out.push(`<text x="${{padL + 10 + idx * 82}}" y="${{padT + 14}}" fill="${{colors[idx % colors.length]}}" font-size="10" font-weight="600">${{r.C_rate.toFixed(1)}}C</text>`);
+      }});
+      out.push(`<text x="${{padL + pw / 2}}" y="${{H - 10}}" fill="#8b9bb0" font-size="11" text-anchor="middle">Normalized Discharge Fraction (t / t_final)</text>`);
+      out.push(`<text x="15" y="${{padT + ph / 2}}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${{padT + ph / 2}})">Cell Voltage (V)</text>`);
+      info.innerHTML = `<strong>v19 Multi-C-Rate Discharge:</strong> Strict voltage monotonicity V_avg(5C)=${{dfn.rates[4].V_avg_V.toFixed(4)}}V &lt; V_avg(3C)=${{dfn.rates[3].V_avg_V.toFixed(4)}}V &lt; V_avg(1C)=${{dfn.rates[1].V_avg_V.toFixed(4)}}V &bull; Max spherical mass error = ${{dfn.max_mass_rel_err.toExponential(2)}}`;
+    }} else if (active === 1) {{
+      const maxP = Math.max(...dfn.rates.map(r => r.specific_power_W_kg)) * 1.1;
+      const minE = 155, maxE = 192;
+      const sx = p => padL + (p / maxP) * pw;
+      const sy = e => padT + ph - ((e - minE) / (maxE - minE)) * ph;
+      for (let e = 160; e <= 190; e += 10) {{
+        const y = sy(e).toFixed(1);
+        out.push(`<line x1="${{padL}}" y1="${{y}}" x2="${{W - padR}}" y2="${{y}}" stroke="#1c2838" stroke-width="1"/>`);
+        out.push(`<text x="${{padL - 8}}" y="${{(Number(y) + 4).toFixed(1)}}" fill="#8b9bb0" font-size="10" text-anchor="end">${{e}}</text>`);
+      }}
+      const pts = dfn.rates.map(r => `${{sx(r.specific_power_W_kg).toFixed(1)}},${{sy(r.specific_energy_Wh_kg).toFixed(1)}}`).join(" ");
+      out.push(`<polyline points="${{pts}}" fill="none" stroke="#38bdf8" stroke-width="2.2"/>`);
+      dfn.rates.forEach((r, idx) => {{
+        const cx = sx(r.specific_power_W_kg).toFixed(1);
+        const cy = sy(r.specific_energy_Wh_kg).toFixed(1);
+        out.push(`<circle cx="${{cx}}" cy="${{cy}}" r="4.8" fill="${{colors[idx % colors.length]}}" stroke="#0b1017" stroke-width="1.3"/>`);
+        out.push(`<text x="${{cx}}" y="${{(Number(cy) - 8).toFixed(1)}}" fill="#e6edf3" font-size="10" text-anchor="middle">${{r.C_rate.toFixed(1)}}C</text>`);
+      }});
+      out.push(`<text x="${{padL + pw / 2}}" y="${{H - 10}}" fill="#8b9bb0" font-size="11" text-anchor="middle">Specific Power (W/kg)</text>`);
+      out.push(`<text x="15" y="${{padT + ph / 2}}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${{padT + ph / 2}})">Specific Energy (Wh/kg)</text>`);
+      info.innerHTML = `<strong>Ragone Trade-Off:</strong> 0.5C delivers ${{dfn.rates[0].specific_energy_Wh_kg.toFixed(1)}} Wh/kg at ${{dfn.rates[0].specific_power_W_kg.toFixed(0)}} W/kg; 5C delivers ${{dfn.rates[4].specific_energy_Wh_kg.toFixed(1)}} Wh/kg at ${{dfn.rates[4].specific_power_W_kg.toFixed(0)}} W/kg.`;
+    }} else {{
+      const rs = dfn.radial_5c_r_um;
+      const th = dfn.radial_5c_theta;
+      const maxR = Math.max(...rs);
+      const minT = Math.min(...th) * 0.9, maxT = Math.max(...th) * 1.05;
+      const sx = r => padL + (r / maxR) * pw;
+      const sy = v => padT + ph - ((v - minT) / Math.max(1e-6, maxT - minT)) * ph;
+      const pts = rs.map((r, k) => `${{sx(r).toFixed(1)}},${{sy(th[k]).toFixed(1)}}`).join(" ");
+      out.push(`<polyline points="${{pts}}" fill="none" stroke="#f87171" stroke-width="2.4"/>`);
+      out.push(`<text x="${{padL + pw / 2}}" y="${{H - 10}}" fill="#8b9bb0" font-size="11" text-anchor="middle">Particle Radius r (&mu;m, N_r=${{dfn.N_r}} shells)</text>`);
+      out.push(`<text x="15" y="${{padT + ph / 2}}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${{padT + ph / 2}})">Solid Lithiation &theta;(r) = c_s / c_max</text>`);
+      info.innerHTML = `<strong>5C Concentration Polarization:</strong> Core &theta;(0)=${{th[0].toFixed(4)}} vs Surface &theta;(R)=${{th[th.length - 1].toFixed(4)}} (strictly bounded in (0, 1)).`;
+    }}
+    svg.innerHTML = out.join("");
+  }}
+
+  modes.forEach((m, i) => {{
+    const btn = document.createElement("button");
+    btn.className = "tab" + (i === 0 ? " active" : "");
+    btn.textContent = m;
+    btn.onclick = () => {{
+      active = i;
+      tabs.querySelectorAll(".tab").forEach((b, j) => b.classList.toggle("active", j === i));
+      draw();
+    }};
+    tabs.appendChild(btn);
+  }});
+  draw();
+}})();
+
+(function renderKuboOptical() {{
+  const tabs = document.getElementById("kubo-tabs");
+  const svg = document.getElementById("kubo-svg");
+  const info = document.getElementById("kubo-info");
+  const kubo = D8.kubo_optical;
+  const modes = ["Conductivity sigma/sigma0", "Graphene eps1/eps2 (KK)", "2D TMD eps1/eps2 (KK)"];
+  let active = 0;
+
+  function draw() {{
+    const W = 540, H = 310, padL = 56, padR = 20, padT = 24, padB = 42;
+    const pw = W - padL - padR, ph = H - padT - padB;
+    let out = [];
+    out.push(`<line x1="${{padL}}" y1="${{padT + ph}}" x2="${{W - padR}}" y2="${{padT + ph}}" stroke="#334155" stroke-width="1.2"/>`);
+    out.push(`<line x1="${{padL}}" y1="${{padT}}" x2="${{padL}}" y2="${{padT + ph}}" stroke="#334155" stroke-width="1.2"/>`);
+
+    if (active === 0) {{
+      const gr = kubo.graphene, tmd = kubo.tmd_gapped;
+      const maxW = 10.0, maxS = 4.5;
+      const sx = w => padL + (w / maxW) * pw;
+      const sy = s => padT + ph - (Math.min(maxS, s) / maxS) * ph;
+      const y1 = sy(1.0).toFixed(1);
+      out.push(`<line x1="${{padL}}" y1="${{y1}}" x2="${{W - padR}}" y2="${{y1}}" stroke="#fbbf24" stroke-dasharray="4,3" stroke-width="1.2"/>`);
+      out.push(`<text x="${{W - padR - 4}}" y="${{(Number(y1) - 5).toFixed(1)}}" fill="#fbbf24" font-size="10" text-anchor="end">Universal &sigma;_0 = &pi;e&sup2;/(2h)</text>`);
+      const xGap = sx(1.6).toFixed(1);
+      out.push(`<line x1="${{xGap}}" y1="${{padT}}" x2="${{xGap}}" y2="${{padT + ph}}" stroke="#a78bfa" stroke-dasharray="3,3" stroke-width="1.1"/>`);
+      const grPts = gr.omega_eV.map((w, k) => w <= maxW ? `${{sx(w).toFixed(1)}},${{sy(gr.sigma_over_sigma0[k]).toFixed(1)}}` : null).filter(Boolean).join(" ");
+      const tmdPts = tmd.omega_eV.map((w, k) => w <= maxW ? `${{sx(w).toFixed(1)}},${{sy(tmd.sigma_over_sigma0[k]).toFixed(1)}}` : null).filter(Boolean).join(" ");
+      out.push(`<polyline points="${{grPts}}" fill="none" stroke="#38bdf8" stroke-width="2.1"/>`);
+      out.push(`<polyline points="${{tmdPts}}" fill="none" stroke="#a78bfa" stroke-width="2.1"/>`);
+      out.push(`<text x="${{padL + 10}}" y="${{padT + 14}}" fill="#38bdf8" font-size="10" font-weight="600">Graphene (&Delta;=0)</text>`);
+      out.push(`<text x="${{padL + 125}}" y="${{padT + 14}}" fill="#a78bfa" font-size="10" font-weight="600">2D TMD (&Delta;=1.6 eV)</text>`);
+      out.push(`<text x="${{padL + pw / 2}}" y="${{H - 10}}" fill="#8b9bb0" font-size="11" text-anchor="middle">Photon Energy &hbar;&omega; (eV)</text>`);
+      out.push(`<text x="15" y="${{padT + ph / 2}}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${{padT + ph / 2}})">&sigma;(&omega;) / &sigma;_0</text>`);
+      info.innerHTML = `<strong>Universal Optical Conductivity:</strong> Graphene plateau &sigma;/&sigma;_0 = ${{gr.plateau_mean.toFixed(5)}} (max dev ${{gr.plateau_max_err.toExponential(2)}}); 2D TMD absorption onset at ${{tmd.onset_energy_eV.toFixed(2)}} eV (sub-gap &lt; ${{tmd.subgap_max_sigma.toExponential(1)}}).`;
+    }} else {{
+      const mat = active === 1 ? kubo.graphene : kubo.tmd_gapped;
+      const maxW = 12.0;
+      const minY = -10.0, maxY = 25.0;
+      const sx = w => padL + (w / maxW) * pw;
+      const sy = v => padT + ph - ((Math.max(minY, Math.min(maxY, v)) - minY) / (maxY - minY)) * ph;
+      const y0 = sy(0.0).toFixed(1);
+      out.push(`<line x1="${{padL}}" y1="${{y0}}" x2="${{W - padR}}" y2="${{y0}}" stroke="#475569" stroke-dasharray="3,3" stroke-width="1"/>`);
+      const p1 = mat.omega_eV.map((w, k) => w <= maxW ? `${{sx(w).toFixed(1)}},${{sy(mat.eps1[k]).toFixed(1)}}` : null).filter(Boolean).join(" ");
+      const p2 = mat.omega_eV.map((w, k) => w <= maxW ? `${{sx(w).toFixed(1)}},${{sy(mat.eps2[k]).toFixed(1)}}` : null).filter(Boolean).join(" ");
+      out.push(`<polyline points="${{p1}}" fill="none" stroke="#34d399" stroke-width="2.0"/>`);
+      out.push(`<polyline points="${{p2}}" fill="none" stroke="#f87171" stroke-width="2.0"/>`);
+      out.push(`<text x="${{padL + 10}}" y="${{padT + 14}}" fill="#34d399" font-size="10" font-weight="600">&epsilon;_1(&omega;) Real</text>`);
+      out.push(`<text x="${{padL + 105}}" y="${{padT + 14}}" fill="#f87171" font-size="10" font-weight="600">&epsilon;_2(&omega;) Imag (&ge; 0)</text>`);
+      out.push(`<text x="${{padL + pw / 2}}" y="${{H - 10}}" fill="#8b9bb0" font-size="11" text-anchor="middle">Photon Energy &hbar;&omega; (eV)</text>`);
+      out.push(`<text x="15" y="${{padT + ph / 2}}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${{padT + ph / 2}})">Dielectric Function &epsilon;(&omega;)</text>`);
+      info.innerHTML = `<strong>Kramers-Kronig &amp; f-Sum Rule:</strong> Max KK Hilbert error = ${{mat.max_kk_err.toExponential(2)}} (&lt; 1e-6) &bull; Optical f-sum rel error = ${{mat.f_sum_rel_err.toExponential(2)}} (&lt; 1e-10).`;
+    }}
+    svg.innerHTML = out.join("");
+  }}
+
+  modes.forEach((m, i) => {{
+    const btn = document.createElement("button");
+    btn.className = "tab" + (i === 0 ? " active" : "");
+    btn.textContent = m;
+    btn.onclick = () => {{
+      active = i;
+      tabs.querySelectorAll(".tab").forEach((b, j) => b.classList.toggle("active", j === i));
+      draw();
+    }};
+    tabs.appendChild(btn);
+  }});
+  draw();
+}})();
 
 (function renderTightBinding() {{
   const tabs = document.getElementById("tb-tabs");
@@ -1901,7 +2178,7 @@ const D7 = ALL.v7;
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(html, encoding="utf-8")
-    print(f"Generated Zero-CDN v7.0.0 dashboard: {OUT_PATH} ({len(html):,} bytes)")
+    print(f"Generated Zero-CDN v8.0.0 dashboard: {OUT_PATH} ({len(html):,} bytes)")
     return 0
 
 

@@ -6,6 +6,7 @@
 #include "../oracle/mat_v5_oracle.hpp"
 #include "../oracle/mat_v6_oracle.hpp"
 #include "../oracle/mat_v7_oracle.hpp"
+#include "../oracle/mat_v8_oracle.hpp"
 #include "../solvers/v2_avx2_omp_md.hpp"
 #include "../solvers/v7_avx2_ewald.hpp"
 #include "../solvers/v11_cineb_barrier.hpp"
@@ -14,6 +15,8 @@
 #include "../solvers/v16_phonon_dispersion.hpp"
 #include "../solvers/v17_tight_binding_dos.hpp"
 #include "../solvers/v18_negf_transport.hpp"
+#include "../solvers/v19_dfn_battery_cell.hpp"
+#include "../solvers/v20_kubo_optical.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -90,11 +93,11 @@ oracle::AtomSystem build_cabi_md_512(oracle::ForceParams& p) {
 extern "C" {
 
 NS_MAT_API const char* ns_mat_version(void) {
-    return "7.0.0";
+    return "8.0.0";
 }
 
 NS_MAT_API int ns_mat_abi_version(void) {
-    return 7;
+    return 8;
 }
 
 NS_MAT_API int ns_mat_md_step_512(double dt_fs,
@@ -384,6 +387,65 @@ NS_MAT_API int ns_mat_negf_transport_v18(int device_id,
         if (out_peak_T != nullptr) *out_peak_T = max_T;
         if (out_dyson_err != nullptr) *out_dyson_err = rep.max_dyson_err;
         if (out_extra != nullptr) *out_extra = has_defect ? rep.max_unitarity_err : rep.max_exact_err;
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+NS_MAT_API int ns_mat_dfn_battery_v19(double c_rate,
+                                      double temp_K,
+                                      int n_steps,
+                                      double* out_v_avg_V,
+                                      double* out_spec_energy_Wh_kg,
+                                      double* out_mass_rel_err) {
+    if (!std::isfinite(c_rate) || c_rate < 0.0 || c_rate > 20.0 ||
+        !std::isfinite(temp_K) || temp_K < 250.0 || temp_K > 360.0 ||
+        n_steps < 10 || n_steps > 10000) {
+        return -1;
+    }
+    try {
+        oracle_v8::DFNCellParams p{};
+        p.C_rate = c_rate;
+        p.T_K = temp_K;
+        p.n_steps = static_cast<std::size_t>(n_steps);
+        const auto res = v19::solve_dfn_discharge(p);
+        const auto rep = oracle_v8::verify_dfn_cell(p, res);
+        if (!rep.passed) return -2;
+        if (out_v_avg_V != nullptr) *out_v_avg_V = res.V_avg_V;
+        if (out_spec_energy_Wh_kg != nullptr) *out_spec_energy_Wh_kg = res.specific_energy_Wh_kg;
+        if (out_mass_rel_err != nullptr) {
+            *out_mass_rel_err = std::max(rep.final_mass_rel_err, rep.max_history_mass_rel_err);
+        }
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+NS_MAT_API int ns_mat_kubo_optical_v20(double gap_eV,
+                                       int nk,
+                                       int n_omega,
+                                       double* out_metric,
+                                       double* out_kk_err,
+                                       double* out_f_sum_err) {
+    if (!std::isfinite(gap_eV) || gap_eV < 0.0 || gap_eV > 6.0 ||
+        nk < 16 || nk > 512 || n_omega < 32 || n_omega > 1024) {
+        return -1;
+    }
+    try {
+        oracle_v8::KuboOpticalParams p{};
+        p.gap_eV = gap_eV;
+        p.nk = static_cast<std::size_t>(nk);
+        p.n_omega = static_cast<std::size_t>(n_omega);
+        const auto res = v20::solve_kubo_avx2_omp(p);
+        const auto rep = oracle_v8::verify_kubo_optical(p, res);
+        if (!rep.passed) return -2;
+        if (out_metric != nullptr) {
+            *out_metric = (gap_eV == 0.0) ? res.plateau_mean : res.onset_energy_eV;
+        }
+        if (out_kk_err != nullptr) *out_kk_err = rep.max_kk_err;
+        if (out_f_sum_err != nullptr) *out_f_sum_err = rep.f_sum_rel_err;
         return 0;
     } catch (...) {
         return -99;

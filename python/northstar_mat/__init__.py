@@ -1,4 +1,4 @@
-"""Zero-dependency Python ctypes SDK for NorthStar-Mat v7.0.0 Unified C ABI."""
+"""Zero-dependency Python ctypes SDK for NorthStar-Mat v8.0.0 Unified C ABI."""
 
 from __future__ import annotations
 
@@ -18,6 +18,8 @@ __all__ = [
     "phonon_dispersion",
     "tight_binding_v17",
     "negf_transport_v18",
+    "dfn_battery_v19",
+    "kubo_optical_v20",
     "load_library",
 ]
 
@@ -125,6 +127,26 @@ def load_library(lib_path: str | os.PathLike[str] | None = None) -> ctypes.CDLL:
         ctypes.POINTER(ctypes.c_double),
     ]
     lib.ns_mat_negf_transport_v18.restype = ctypes.c_int
+
+    lib.ns_mat_dfn_battery_v19.argtypes = [
+        ctypes.c_double,
+        ctypes.c_double,
+        ctypes.c_int,
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.POINTER(ctypes.c_double),
+    ]
+    lib.ns_mat_dfn_battery_v19.restype = ctypes.c_int
+
+    lib.ns_mat_kubo_optical_v20.argtypes = [
+        ctypes.c_double,
+        ctypes.c_int,
+        ctypes.c_int,
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.POINTER(ctypes.c_double),
+    ]
+    lib.ns_mat_kubo_optical_v20.restype = ctypes.c_int
 
     if lib_path is None:
         _LIB = lib
@@ -328,4 +350,58 @@ def negf_transport_v18(device_id: int = 0, n_energy: int = 256) -> Dict[str, flo
         "peak_T": peak_t.value,
         "dyson_err": dyson_err.value,
         "extra": extra.value,
+    }
+
+
+def dfn_battery_v19(
+    c_rate: float = 1.0,
+    temp_K: float = 298.15,
+    n_steps: int = 200,
+) -> Dict[str, float]:
+    """Run v19 DFN spherical-diffusion + Butler-Volmer Li-ion cell via ns_mat_dfn_battery_v19."""
+    lib = load_library()
+    v_avg = ctypes.c_double(0.0)
+    e_spec = ctypes.c_double(0.0)
+    mass_err = ctypes.c_double(0.0)
+    rc = lib.ns_mat_dfn_battery_v19(
+        ctypes.c_double(c_rate),
+        ctypes.c_double(temp_K),
+        ctypes.c_int(n_steps),
+        ctypes.byref(v_avg),
+        ctypes.byref(e_spec),
+        ctypes.byref(mass_err),
+    )
+    if rc != 0:
+        raise RuntimeError(f"ns_mat_dfn_battery_v19 failed with error code {rc}")
+    return {
+        "V_avg_V": v_avg.value,
+        "specific_energy_Wh_kg": e_spec.value,
+        "mass_rel_err": mass_err.value,
+    }
+
+
+def kubo_optical_v20(
+    gap_eV: float = 0.0,
+    nk: int = 128,
+    n_omega: int = 256,
+) -> Dict[str, float]:
+    """Compute v20 Kubo-Greenwood optical conductivity & Kramers-Kronig via ns_mat_kubo_optical_v20."""
+    lib = load_library()
+    metric = ctypes.c_double(0.0)
+    kk_err = ctypes.c_double(0.0)
+    f_sum_err = ctypes.c_double(0.0)
+    rc = lib.ns_mat_kubo_optical_v20(
+        ctypes.c_double(gap_eV),
+        ctypes.c_int(nk),
+        ctypes.c_int(n_omega),
+        ctypes.byref(metric),
+        ctypes.byref(kk_err),
+        ctypes.byref(f_sum_err),
+    )
+    if rc != 0:
+        raise RuntimeError(f"ns_mat_kubo_optical_v20 failed with error code {rc}")
+    return {
+        "metric": metric.value,
+        "kk_err": kk_err.value,
+        "f_sum_err": f_sum_err.value,
     }

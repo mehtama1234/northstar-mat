@@ -11,10 +11,10 @@ extern "C" {
 #define NS_MAT_API
 #endif
 
-/* Returns semantic version string ("7.0.0"). */
+/* Returns semantic version string ("8.0.0"). */
 NS_MAT_API const char* ns_mat_version(void);
 
-/* Returns integer ABI version (7). */
+/* Returns integer ABI version (8). */
 NS_MAT_API int ns_mat_abi_version(void);
 
 /*
@@ -122,6 +122,34 @@ NS_MAT_API int ns_mat_negf_transport_v18(int device_id,
                                          double* out_peak_T,
                                          double* out_dyson_err,
                                          double* out_extra);
+
+/*
+ * Runs the v19 Pseudo-2D (DFN) spherical solid-phase diffusion + Butler-Volmer
+ * Li-ion cell solver (N_r=64 Crank-Nicolson) and verifies against Oracle v8:
+ *   c_rate >= 0.0 (0.0 => OCV equilibrium, e.g. 0.5, 1.0, 2.0, 3.0, 5.0)
+ *   temp_K in [250.0, 360.0], n_steps in [10, 10000]
+ * Returns 0 on success, non-zero on invalid arguments or verification failure.
+ */
+NS_MAT_API int ns_mat_dfn_battery_v19(double c_rate,
+                                      double temp_K,
+                                      int n_steps,
+                                      double* out_v_avg_V,
+                                      double* out_spec_energy_Wh_kg,
+                                      double* out_mass_rel_err);
+
+/*
+ * Runs the v20 AVX2+OpenMP Kubo-Greenwood optical conductivity & Kramers-Kronig
+ * dielectric spectrum solver and verifies against Oracle v8:
+ *   gap_eV == 0.0: 2D Graphene (out_metric = plateau mean sigma/sigma0)
+ *   gap_eV > 0.0:  2D Gapped Dirac/TMD (out_metric = optical onset energy eV)
+ * Returns 0 on success, non-zero on invalid arguments or verification failure.
+ */
+NS_MAT_API int ns_mat_kubo_optical_v20(double gap_eV,
+                                       int nk,
+                                       int n_omega,
+                                       double* out_metric,
+                                       double* out_kk_err,
+                                       double* out_f_sum_err);
 
 #ifdef __cplusplus
 }
