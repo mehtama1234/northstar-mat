@@ -1,4 +1,4 @@
-"""Zero-dependency Python ctypes SDK for NorthStar-Mat v9.0.0 Unified C ABI."""
+"""Zero-dependency Python ctypes SDK for NorthStar-Mat v10.0.0 Unified C ABI."""
 
 from __future__ import annotations
 
@@ -22,6 +22,8 @@ __all__ = [
     "kubo_optical_v20",
     "thermoelectric_bte_v21",
     "percolation_rrn_v22",
+    "lgd_ferroelectric",
+    "nernst_planck_scl",
     "load_library",
 ]
 
@@ -168,6 +170,29 @@ def load_library(lib_path: str | os.PathLike[str] | None = None) -> ctypes.CDLL:
         ctypes.POINTER(ctypes.c_double),
     ]
     lib.ns_mat_percolation_rrn_v22.restype = ctypes.c_int
+
+    lib.ns_mat_lgd_ferroelectric.argtypes = [
+        ctypes.c_int,
+        ctypes.c_double,
+        ctypes.c_double,
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.POINTER(ctypes.c_double),
+    ]
+    lib.ns_mat_lgd_ferroelectric.restype = ctypes.c_int
+
+    lib.ns_mat_nernst_planck_scl.argtypes = [
+        ctypes.c_int,
+        ctypes.c_double,
+        ctypes.c_double,
+        ctypes.c_double,
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.POINTER(ctypes.c_double),
+        ctypes.POINTER(ctypes.c_double),
+    ]
+    lib.ns_mat_nernst_planck_scl.restype = ctypes.c_int
 
     if lib_path is None:
         _LIB = lib
@@ -478,4 +503,66 @@ def percolation_rrn_v22(
         "sigma_eff_mS_cm": sigma_eff.value,
         "kirchhoff_err": kirchhoff_err.value,
         "balance_err": balance_err.value,
+    }
+
+
+def lgd_ferroelectric(
+    material_id: int = 0,
+    temp_K: float = 300.0,
+    stress_MPa: float = 25.0,
+) -> Dict[str, float]:
+    """Solve v23 Ferroelectric LGD Hysteresis & Piezoelectric Coupling via ns_mat_lgd_ferroelectric."""
+    lib = load_library()
+    pr = ctypes.c_double(0.0)
+    ec = ctypes.c_double(0.0)
+    area = ctypes.c_double(0.0)
+    res = ctypes.c_double(0.0)
+    rc = lib.ns_mat_lgd_ferroelectric(
+        ctypes.c_int(material_id),
+        ctypes.c_double(temp_K),
+        ctypes.c_double(stress_MPa),
+        ctypes.byref(pr),
+        ctypes.byref(ec),
+        ctypes.byref(area),
+        ctypes.byref(res),
+    )
+    if rc != 0:
+        raise RuntimeError(f"ns_mat_lgd_ferroelectric failed with error code {rc}")
+    return {
+        "Pr_C_m2": pr.value,
+        "Ec_MV_m": ec.value,
+        "loop_area_MJ_m3": area.value,
+        "max_residual": res.value,
+    }
+
+
+def nernst_planck_scl(
+    electrolyte_id: int = 0,
+    phi0_V: float = 0.08,
+    steric_nu: float = 0.0,
+    temp_K: float = 300.0,
+) -> Dict[str, float]:
+    """Solve v24 Solid-State Electrolyte Nernst-Planck-Poisson SCL via ns_mat_nernst_planck_scl."""
+    lib = load_library()
+    lam = ctypes.c_double(0.0)
+    sig = ctypes.c_double(0.0)
+    pois = ctypes.c_double(0.0)
+    bal = ctypes.c_double(0.0)
+    rc = lib.ns_mat_nernst_planck_scl(
+        ctypes.c_int(electrolyte_id),
+        ctypes.c_double(phi0_V),
+        ctypes.c_double(steric_nu),
+        ctypes.c_double(temp_K),
+        ctypes.byref(lam),
+        ctypes.byref(sig),
+        ctypes.byref(pois),
+        ctypes.byref(bal),
+    )
+    if rc != 0:
+        raise RuntimeError(f"ns_mat_nernst_planck_scl failed with error code {rc}")
+    return {
+        "lambda_D_nm": lam.value,
+        "surface_charge_C_m2": sig.value,
+        "poisson_res": pois.value,
+        "charge_bal_err": bal.value,
     }

@@ -8,6 +8,7 @@
 #include "../oracle/mat_v7_oracle.hpp"
 #include "../oracle/mat_v8_oracle.hpp"
 #include "../oracle/mat_v9_oracle.hpp"
+#include "../oracle/mat_v10_oracle.hpp"
 #include "../solvers/v2_avx2_omp_md.hpp"
 #include "../solvers/v7_avx2_ewald.hpp"
 #include "../solvers/v11_cineb_barrier.hpp"
@@ -20,6 +21,8 @@
 #include "../solvers/v20_kubo_optical.hpp"
 #include "../solvers/v21_boltzmann_thermoelectric.hpp"
 #include "../solvers/v22_percolation_rrn_3d.hpp"
+#include "../solvers/v23_ferroelectric_lgd.hpp"
+#include "../solvers/v24_nernst_planck_scl.hpp"
 
 #include <cmath>
 #include <cstddef>
@@ -96,11 +99,11 @@ oracle::AtomSystem build_cabi_md_512(oracle::ForceParams& p) {
 extern "C" {
 
 NS_MAT_API const char* ns_mat_version(void) {
-    return "9.0.0";
+    return "10.0.0";
 }
 
 NS_MAT_API int ns_mat_abi_version(void) {
-    return 9;
+    return 10;
 }
 
 NS_MAT_API int ns_mat_md_step_512(double dt_fs,
@@ -504,6 +507,69 @@ NS_MAT_API int ns_mat_percolation_rrn_v22(int n_side,
         if (out_sigma_eff_mS_cm != nullptr) *out_sigma_eff_mS_cm = res.sigma_eff_mS_cm;
         if (out_kirchhoff_err != nullptr) *out_kirchhoff_err = rep.kirchhoff_rel_linf;
         if (out_balance_err != nullptr) *out_balance_err = rep.current_balance_rel_err;
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+NS_MAT_API int ns_mat_lgd_ferroelectric(int material_id,
+                                        double temp_K,
+                                        double stress_MPa,
+                                        double* out_Pr_C_m2,
+                                        double* out_Ec_MV_m,
+                                        double* out_loop_area_MJ_m3,
+                                        double* out_max_residual) {
+    if (material_id < 0 || material_id > 2 ||
+        !std::isfinite(temp_K) || temp_K < 50.0 ||
+        !std::isfinite(stress_MPa) || std::abs(stress_MPa) > 500.0) {
+        return -1;
+    }
+    try {
+        auto suite = v23::build_ferroelectric_suite();
+        auto p = suite[static_cast<std::size_t>(material_id)];
+        if (temp_K > p.T_c_K - 10.0) {
+            return -1;
+        }
+        p.T_K = temp_K;
+        const auto res = v23::solve_lgd_hysteresis(p, 1000, 2.5, stress_MPa);
+        const auto rep = oracle_v10::verify_lgd_hysteresis(p, res);
+        if (!rep.passed) return -2;
+        if (out_Pr_C_m2 != nullptr) *out_Pr_C_m2 = res.Pr_meas_C_m2;
+        if (out_Ec_MV_m != nullptr) *out_Ec_MV_m = res.Ec_meas_MV_m;
+        if (out_loop_area_MJ_m3 != nullptr) *out_loop_area_MJ_m3 = res.loop_area_MJ_m3;
+        if (out_max_residual != nullptr) *out_max_residual = rep.max_dF_dP_residual;
+        return 0;
+    } catch (...) {
+        return -99;
+    }
+}
+
+NS_MAT_API int ns_mat_nernst_planck_scl(int electrolyte_id,
+                                        double phi0_V,
+                                        double steric_nu,
+                                        double temp_K,
+                                        double* out_lambda_D_nm,
+                                        double* out_surface_charge_C_m2,
+                                        double* out_poisson_res,
+                                        double* out_charge_bal_err) {
+    if (electrolyte_id < 0 || electrolyte_id > 1 ||
+        !std::isfinite(phi0_V) || std::abs(phi0_V) > 1.5 ||
+        !std::isfinite(steric_nu) || steric_nu < 0.0 || steric_nu > 0.90 ||
+        !std::isfinite(temp_K) || temp_K < 200.0 || temp_K > 600.0) {
+        return -1;
+    }
+    try {
+        const auto p = (electrolyte_id == 0)
+            ? v24::make_llzo_params(phi0_V, steric_nu, temp_K)
+            : v24::make_lpscl_params(phi0_V, steric_nu, temp_K);
+        const auto res = v24::solve_npp_scl_1d(p);
+        const auto rep = oracle_v10::verify_npp_scl_1d(p, res);
+        if (!rep.passed) return -2;
+        if (out_lambda_D_nm != nullptr) *out_lambda_D_nm = res.lambda_D_nm;
+        if (out_surface_charge_C_m2 != nullptr) *out_surface_charge_C_m2 = res.surface_charge_C_m2;
+        if (out_poisson_res != nullptr) *out_poisson_res = rep.oracle_poisson_linf;
+        if (out_charge_bal_err != nullptr) *out_charge_bal_err = rep.oracle_charge_balance;
         return 0;
     } catch (...) {
         return -99;

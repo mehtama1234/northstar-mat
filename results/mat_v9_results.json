@@ -22,9 +22,9 @@
       "n_mu": 256,
       "n_T": 16,
       "total_points": 4096,
-      "scalar_ms": 75.222588,
-      "omp_ms": 35.684083,
-      "speedup_x": 2.10801516183,
+      "scalar_ms": 79.781598,
+      "omp_ms": 38.848716,
+      "speedup_x": 2.05364825957,
       "scalar_vs_omp_diff": 0
     },
     "isotherms": [
@@ -104,9 +104,9 @@
     "max_kirchhoff_rel_linf": 1.46938017309e-14,
     "max_current_balance_err": 3.37750153249e-13,
     "bench_solves": 18,
-    "scalar_ms": 196.38739,
-    "avx2_omp_ms": 53.362086,
-    "speedup_x": 3.68027947783,
+    "scalar_ms": 207.742556,
+    "avx2_omp_ms": 61.703338,
+    "speedup_x": 3.36679607188,
     "scalar_vs_avx2_diff": 1.7763568394e-15,
     "fractions": [
       {

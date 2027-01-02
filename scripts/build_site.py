@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate Zero-CDN interactive SVG dashboard (site/index.html) from v1 through v9 silicon results."""
+"""Generate Zero-CDN interactive SVG dashboard (site/index.html) from v1 through v10 silicon results."""
 
 import json
 import pathlib
@@ -16,13 +16,14 @@ V6_PATH = ROOT / "results" / "mat_v6_results.json"
 V7_PATH = ROOT / "results" / "mat_v7_results.json"
 V8_PATH = ROOT / "results" / "mat_v8_results.json"
 V9_PATH = ROOT / "results" / "mat_v9_results.json"
+V10_PATH = ROOT / "results" / "mat_v10_results.json"
 OUT_PATH = ROOT / "site" / "index.html"
 
 
 def main() -> int:
-    for p in (V1_PATH, V2_PATH, V3_PATH, V4_PATH, V5_PATH, V6_PATH, V7_PATH, V8_PATH, V9_PATH):
+    for p in (V1_PATH, V2_PATH, V3_PATH, V4_PATH, V5_PATH, V6_PATH, V7_PATH, V8_PATH, V9_PATH, V10_PATH):
         if not p.exists():
-            print(f"ERROR: {p} not found. Run bench_mat through bench_mat_v9 first.", file=sys.stderr)
+            print(f"ERROR: {p} not found. Run bench_mat through bench_mat_v10 first.", file=sys.stderr)
             return 1
 
     d1 = json.loads(V1_PATH.read_text(encoding="utf-8"))
@@ -34,10 +35,11 @@ def main() -> int:
     d7 = json.loads(V7_PATH.read_text(encoding="utf-8"))
     d8 = json.loads(V8_PATH.read_text(encoding="utf-8"))
     d9 = json.loads(V9_PATH.read_text(encoding="utf-8"))
+    d10 = json.loads(V10_PATH.read_text(encoding="utf-8"))
 
     for tag, d in (
         ("v1", d1), ("v2", d2), ("v3", d3), ("v4", d4), ("v5", d5),
-        ("v6", d6), ("v7", d7), ("v8", d8), ("v9", d9),
+        ("v6", d6), ("v7", d7), ("v8", d8), ("v9", d9), ("v10", d10),
     ):
         if not d.get("measured_on_silicon", False) or d.get("gpu_measured", True):
             print(f"ERROR: {tag} silicon/GPU provenance flags invalid.", file=sys.stderr)
@@ -115,10 +117,47 @@ def main() -> int:
     rrn = d9["percolation_rrn_3d"]
     rrn_fracs = rrn["fractions"]
 
+    # v10
+    fe = d10["ferroelectric_lgd"]
+    fe_mats = fe["materials"]
+    fe_sw = fe["sweep"]
+    fe_dw = fe["domain_wall_2d"]
+    npp = d10["nernst_planck_scl"]
+    npp_llzo = npp["llzo_gouy_chapman"]
+    npp_lpscl = npp["lpscl_gouy_chapman"]
+    npp_steric = npp["steric_bikerman_sweep"]
+    npp_sw = npp["sweep"]
+
     embedded_json = json.dumps({
         "v1": d1, "v2": d2, "v3": d3, "v4": d4, "v5": d5,
-        "v6": d6, "v7": d7, "v8": d8, "v9": d9,
+        "v6": d6, "v7": d7, "v8": d8, "v9": d9, "v10": d10,
     })
+
+    v23_table_rows = [
+        (
+            f"<tr><td>{m['name']}</td>"
+            f"<td class='accent'>{m['Pr_meas_C_m2']:.4f} C/m&sup2;</td>"
+            f"<td>{m['Ec_meas_MV_m']:.2f} MV/m ({m['Ec_rel_err']*100:.2f}%)</td>"
+            f"<td>{m['loop_area_MJ_m3']:.3f} MJ/m&sup3;</td>"
+            f"<td>{m['max_dF_dP_residual']:.2e}</td>"
+            f"<td>{m['max_piezo_strain_err']:.1e}</td>"
+            f"<td class='pass'>{'PASS' if m['oracle_verified'] else 'FAIL'}</td></tr>"
+        )
+        for m in fe_mats
+    ]
+
+    v24_table_rows = [
+        (
+            f"<tr><td>LLZO {sc['phi0_V']:.2f} V</td>"
+            f"<td class='accent'>{sc['surface_charge_C_m2']:.4f} C/m&sup2;</td>"
+            f"<td>{sc['peak_c_over_c0']:.2f}&times; c_0</td>"
+            f"<td>{sc['poisson_linf']:.2e}</td>"
+            f"<td>{sc['charge_balance']:.2e}</td>"
+            f"<td>{sc['newton_iters']}</td>"
+            f"<td class='pass'>{'PASS' if sc['oracle_verified'] else 'FAIL'}</td></tr>"
+        )
+        for sc in npp_steric
+    ]
 
     v21_table_rows = [
         (
@@ -421,7 +460,7 @@ def main() -> int:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>NorthStar-Mat v9.0.0 — Boltzmann Transport Thermoelectrics, 3D Percolation RRN Electrolytes, DFN Battery, Kubo Optical, C ABI v9 &amp; Multi-Scale Physics Dashboard</title>
+<title>NorthStar-Mat v10.0.0 — Ferroelectric LGD Hysteresis, Solid-State Nernst-Planck-Poisson SCL, Boltzmann Thermoelectrics, 3D Percolation RRN, C ABI v10 &amp; Multi-Scale Physics Dashboard</title>
 <style>
   :root {{
     --bg: #0b1017;
@@ -509,11 +548,93 @@ def main() -> int:
 <div class="wrap">
   <header>
     <div>
-      <h1>NorthStar-Mat v9.0.0</h1>
-      <div class="sub">Hardware-Verified Semi-Classical Boltzmann Transport Thermoelectric Engine (v21), 3D Percolation Random-Resistor-Network Composite Electrolyte (v22), Unified C ABI v9 &amp; Python SDK, DFN Battery, Kubo Optical, Tight-Binding, NEGF, LBM, Phonons, Cahn-Hilliard, KMC, Quantum SCF, CI-NEB, GCMC, Ewald &amp; MLIP (x86_64 AVX2+FMA, {d9['omp_threads']}-Core OpenMP, Zero-CDN)</div>
+      <h1>NorthStar-Mat v10.0.0</h1>
+      <div class="sub">Hardware-Verified Ferroelectric LGD Hysteresis &amp; Piezoelectric Coupling (v23), Solid-State Electrolyte Nernst-Planck-Poisson Space-Charge Layer (v24), Unified C ABI v10 &amp; Python SDK, Boltzmann Thermoelectrics, 3D Percolation RRN, DFN Battery, Kubo Optical, Tight-Binding, NEGF, LBM, Phonons, Cahn-Hilliard, KMC, Quantum SCF, CI-NEB, GCMC, Ewald &amp; MLIP (x86_64 AVX2+FMA, {d10['omp_threads']}-Core OpenMP, Zero-CDN)</div>
     </div>
-    <span class="pill">V1 &ndash; V9 ORACLES VERIFIED &bull; C ABI v9 &bull; MEASURED ON SILICON (CPU)</span>
+    <span class="pill">V1 &ndash; V10 ORACLES VERIFIED &bull; C ABI v10 &bull; MEASURED ON SILICON (CPU)</span>
   </header>
+
+  <div class="section-title">v10.0.0 — Ferroelectric LGD Hysteresis &amp; Piezoelectric Coupling (v23), Solid-State Nernst-Planck-Poisson SCL (v24) &amp; Unified C ABI v10</div>
+  <section class="kpis">
+    <div class="kpi">
+      <div class="kpi-label">v23 LGD (T, E) Sweep ({fe_sw['n_T']}&times;{fe_sw['n_E']}={fe_sw['total_points']:,} pts)</div>
+      <div class="kpi-val green">{fe_sw['speedup_x']:.2f}x</div>
+      <div class="kpi-sub">{fe_sw['scalar_ms']:.1f} ms scalar &rarr; {fe_sw['avx2_omp_ms']:.1f} ms AVX2+OMP &bull; |dF/dP| = {fe['max_dF_dP_residual']:.1e} &bull; diff = {fe_sw['scalar_vs_avx2_diff']:.1e}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">v23 2D Domain Wall &amp; Piezo Coupling</div>
+      <div class="kpi-val">{fe_dw['wall_width_meas_nm']:.3f} nm</div>
+      <div class="kpi-sub">PZT-5H &xi;_exact = {fe_dw['wall_width_exact_nm']:.3f} nm &bull; F: {fe_dw['F_initial']:.0f} &rarr; {fe_dw['F_final']:.0f} &bull; piezo err = {fe['max_piezo_strain_err']:.1e}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">v24 NPP SCL Sweep ({npp_sw['n_V']}&times;{npp_sw['n_T']}={npp_sw['total_profiles']} profiles)</div>
+      <div class="kpi-val violet">{npp_sw['speedup_x']:.2f}x</div>
+      <div class="kpi-sub">{npp_sw['scalar_ms']:.1f} ms scalar &rarr; {npp_sw['avx2_omp_ms']:.1f} ms AVX2+OMP &bull; pois = {npp['max_poisson_linf']:.1e} &bull; bal = {npp['max_charge_balance']:.1e}</div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-label">Unified C ABI v10 + Python SDK</div>
+      <div class="kpi-val green">16 / 16 Exported</div>
+      <div class="kpi-sub">libnorthstar_mat.so (ABI v10) &bull; v5+v6+v7+v8+v9+v10 Backwards-Compat PASS</div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>v23 Ferroelectric LGD P-E Hysteresis Loops (PZT-5H, BaTiO3, HZO)</h2>
+      <p class="desc">Exact Newton-Raphson branch continuation (|&part;F/&part;P| &lt; 1e-11 MV/m, analytical P_r &amp; E_c &lt; 1%, positive dissipation &oint;E dP &gt; 0, and exact piezoelectric strain S = s^E T + d E &lt; 1e-12 vs ORACLE_V10.sha256).</p>
+      <div class="tabs" id="lgd-tabs"></div>
+      <svg id="lgd-svg" viewBox="0 0 540 310" role="img" aria-label="Ferroelectric LGD P-E hysteresis loops"></svg>
+      <div class="inspector" id="lgd-info">Switch tabs to inspect PZT-5H, BaTiO3, and HZO ferroelectric P-E hysteresis loops.</div>
+    </div>
+    <div class="card">
+      <h2>v24 Solid-State Electrolyte Nernst-Planck-Poisson SCL (LLZO &amp; LPSCl)</h2>
+      <p class="desc">Damped Newton-Raphson / Scharfetter-Gummel solver: exact Gouy-Chapman profile (LLZO err = {npp_llzo['gouy_chapman_rel_err']:.2e}, LPSCl err = {npp_lpscl['gouy_chapman_rel_err']:.2e}), discrete Gauss electroneutrality (&lt; 1e-11), and high-field Bikerman steric saturation.</p>
+      <div class="tabs" id="npp-tabs"></div>
+      <svg id="npp-svg" viewBox="0 0 540 310" role="img" aria-label="Solid-state electrolyte space-charge layer potential and Bikerman saturation"></svg>
+      <div class="inspector" id="npp-info">Switch tabs to inspect LLZO Gouy-Chapman potential profile &phi;(x) or Bikerman steric surface-charge saturation.</div>
+    </div>
+  </section>
+
+  <section class="grid-2">
+    <div class="card">
+      <h2>v23 Ferroelectric Materials Summary (300 K, T_stress = 25 MPa)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Material</th>
+            <th>Remnant P_r</th>
+            <th>Coercive E_c (err)</th>
+            <th>Loop Area</th>
+            <th>|&part;F/&part;P|</th>
+            <th>Piezo Err</th>
+            <th>Oracle v10</th>
+          </tr>
+        </thead>
+        <tbody>
+          {''.join(v23_table_rows)}
+        </tbody>
+      </table>
+    </div>
+    <div class="card">
+      <h2>v24 LLZO High-Field Bikerman Steric Overpotential Sweep (&nu; = 0.05)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Interface Bias</th>
+            <th>Surface Charge</th>
+            <th>Peak c / c_0</th>
+            <th>Poisson L_&infin;</th>
+            <th>Charge Bal</th>
+            <th>Iters</th>
+            <th>Oracle v10</th>
+          </tr>
+        </thead>
+        <tbody>
+          {''.join(v24_table_rows)}
+        </tbody>
+      </table>
+    </div>
+  </section>
 
   <div class="section-title">v9.0.0 — Semi-Classical Boltzmann Transport Thermoelectrics (v21), 3D Percolation RRN Composite Electrolyte (v22) &amp; Unified C ABI v9</div>
   <section class="kpis">
@@ -1277,6 +1398,114 @@ const D6 = ALL.v6;
 const D7 = ALL.v7;
 const D8 = ALL.v8;
 const D9 = ALL.v9;
+const D10 = ALL.v10;
+
+(function renderFerroelectricLGD() {{
+  const tabs = document.getElementById("lgd-tabs");
+  const svg = document.getElementById("lgd-svg");
+  const info = document.getElementById("lgd-info");
+  const fe = D10.ferroelectric_lgd;
+  const mats = fe.materials;
+  const colors = ["#34d399", "#38bdf8", "#a78bfa"];
+  let active = 0;
+
+  function draw() {{
+    const m = mats[active];
+    const W = 540, H = 310, padL = 58, padR = 20, padT = 24, padB = 42;
+    const pw = W - padL - padR, ph = H - padT - padB;
+    const eMax = Math.max(...m.E_loop_MV_m.map(Math.abs)) * 1.05;
+    const pMax = Math.max(...m.P_loop_C_m2.map(Math.abs)) * 1.15;
+    const sx = e => padL + ((e + eMax) / (2 * eMax)) * pw;
+    const sy = p => padT + ph - ((p + pMax) / (2 * pMax)) * ph;
+    let out = [];
+    out.push(`<line x1="${{padL}}" y1="${{sy(0).toFixed(1)}}" x2="${{W - padR}}" y2="${{sy(0).toFixed(1)}}" stroke="#475569" stroke-width="1.2"/>`);
+    out.push(`<line x1="${{sx(0).toFixed(1)}}" y1="${{padT}}" x2="${{sx(0).toFixed(1)}}" y2="${{padT + ph}}" stroke="#475569" stroke-width="1.2"/>`);
+    const pts = m.E_loop_MV_m.map((e, k) => `${{sx(e).toFixed(1)}},${{sy(m.P_loop_C_m2[k]).toFixed(1)}}`).join(" ");
+    out.push(`<polyline points="${{pts}}" fill="none" stroke="${{colors[active % colors.length]}}" stroke-width="2.2"/>`);
+    out.push(`<circle cx="${{sx(0).toFixed(1)}}" cy="${{sy(m.Pr_meas_C_m2).toFixed(1)}}" r="4" fill="#fbbf24"/>`);
+    out.push(`<circle cx="${{sx(m.Ec_meas_MV_m).toFixed(1)}}" cy="${{sy(0).toFixed(1)}}" r="4" fill="#f87171"/>`);
+    out.push(`<text x="${{padL + 8}}" y="${{padT + 14}}" fill="${{colors[active % colors.length]}}" font-size="11" font-weight="600">${{m.name}}: P_r = ${{m.Pr_meas_C_m2.toFixed(4)}} C/m&sup2;, E_c = ${{m.Ec_meas_MV_m.toFixed(2)}} MV/m</text>`);
+    out.push(`<text x="${{padL + pw / 2}}" y="${{H - 10}}" fill="#8b9bb0" font-size="11" text-anchor="middle">Electric Field E (MV/m)</text>`);
+    out.push(`<text x="15" y="${{padT + ph / 2}}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${{padT + ph / 2}})">Polarization P (C/m&sup2;)</text>`);
+    svg.innerHTML = out.join("");
+    info.innerHTML = `<strong>v23 ${{m.name}} (300 K):</strong> P_r = ${{m.Pr_meas_C_m2.toFixed(4)}} C/m&sup2; (err ${{(m.Pr_rel_err * 100).toFixed(3)}}%), E_c = ${{m.Ec_meas_MV_m.toFixed(2)}} MV/m (err ${{(m.Ec_rel_err * 100).toFixed(2)}}%), W_loss = ${{m.loop_area_MJ_m3.toFixed(3)}} MJ/m&sup3;, |&part;F/&part;P| = ${{m.max_dF_dP_residual.toExponential(2)}}`;
+  }}
+
+  mats.forEach((m, idx) => {{
+    const btn = document.createElement("button");
+    btn.className = "tab" + (idx === 0 ? " active" : "");
+    btn.textContent = m.name;
+    btn.onclick = () => {{
+      active = idx;
+      tabs.querySelectorAll(".tab").forEach((b, j) => b.classList.toggle("active", j === idx));
+      draw();
+    }};
+    tabs.appendChild(btn);
+  }});
+  draw();
+}})();
+
+(function renderNernstPlanckSCL() {{
+  const tabs = document.getElementById("npp-tabs");
+  const svg = document.getElementById("npp-svg");
+  const info = document.getElementById("npp-info");
+  const npp = D10.nernst_planck_scl;
+  const gc = npp.llzo_gouy_chapman;
+  const bk = npp.steric_bikerman_sweep;
+  const modes = ["LLZO Gouy-Chapman \u03c6(x)", "Bikerman Steric \u03c3_s(V)"];
+  let active = 0;
+
+  function draw() {{
+    const W = 540, H = 310, padL = 58, padR = 20, padT = 24, padB = 42;
+    const pw = W - padL - padR, ph = H - padT - padB;
+    let out = [];
+    out.push(`<line x1="${{padL}}" y1="${{padT + ph}}" x2="${{W - padR}}" y2="${{padT + ph}}" stroke="#334155" stroke-width="1.2"/>`);
+    out.push(`<line x1="${{padL}}" y1="${{padT}}" x2="${{padL}}" y2="${{padT + ph}}" stroke="#334155" stroke-width="1.2"/>`);
+
+    if (active === 0) {{
+      const maxX = Math.max(...gc.x_nm);
+      const maxY = gc.phi0_V * 1.05;
+      const sx = x => padL + (x / maxX) * pw;
+      const sy = y => padT + ph - (y / maxY) * ph;
+      const pts = gc.x_nm.map((x, k) => `${{sx(x).toFixed(1)}},${{sy(gc.phi_V[k]).toFixed(1)}}`).join(" ");
+      out.push(`<polyline points="${{pts}}" fill="none" stroke="#38bdf8" stroke-width="2.2"/>`);
+      const xLam = sx(gc.lambda_D_nm).toFixed(1);
+      out.push(`<line x1="${{xLam}}" y1="${{padT}}" x2="${{xLam}}" y2="${{padT + ph}}" stroke="#fbbf24" stroke-dasharray="4,3" stroke-width="1.3"/>`);
+      out.push(`<text x="${{(Number(xLam) + 6).toFixed(1)}}" y="${{padT + 16}}" fill="#fbbf24" font-size="10" font-weight="600">&lambda;_D = ${{gc.lambda_D_nm.toFixed(3)}} nm</text>`);
+      out.push(`<text x="${{padL + pw / 2}}" y="${{H - 10}}" fill="#8b9bb0" font-size="11" text-anchor="middle">Distance from Electrode x (nm)</text>`);
+      out.push(`<text x="15" y="${{padT + ph / 2}}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${{padT + ph / 2}})">Potential &phi;(x) (V)</text>`);
+      info.innerHTML = `<strong>LLZO Gouy-Chapman (0.08 V, 300 K):</strong> &lambda;_D = ${{gc.lambda_D_nm.toFixed(4)}} nm, L2 err vs exact GC = ${{gc.gouy_chapman_rel_err.toExponential(2)}}, Poisson L_&infin; = ${{gc.poisson_linf.toExponential(2)}}, SG flux = ${{gc.sg_flux_linf.toExponential(2)}}`;
+    }} else {{
+      const maxV = 0.85;
+      const maxQ = Math.max(...bk.map(r => r.surface_charge_C_m2)) * 1.15;
+      const sx = v => padL + (v / maxV) * pw;
+      const sy = q => padT + ph - (q / maxQ) * ph;
+      const pts = bk.map(r => `${{sx(r.phi0_V).toFixed(1)}},${{sy(r.surface_charge_C_m2).toFixed(1)}}`).join(" ");
+      out.push(`<polyline points="${{pts}}" fill="none" stroke="#a78bfa" stroke-width="2.2"/>`);
+      bk.forEach(r => {{
+        out.push(`<circle cx="${{sx(r.phi0_V).toFixed(1)}}" cy="${{sy(r.surface_charge_C_m2).toFixed(1)}}" r="4" fill="#34d399"/>`);
+      }});
+      out.push(`<text x="${{padL + 10}}" y="${{padT + 14}}" fill="#a78bfa" font-size="10" font-weight="600">Bikerman Steric Saturation (&nu; = 0.05, c_max = 40 c_0)</text>`);
+      out.push(`<text x="${{padL + pw / 2}}" y="${{H - 10}}" fill="#8b9bb0" font-size="11" text-anchor="middle">Applied Overpotential &phi;_0 (V)</text>`);
+      out.push(`<text x="15" y="${{padT + ph / 2}}" fill="#8b9bb0" font-size="11" text-anchor="middle" transform="rotate(-90 15 ${{padT + ph / 2}})">Surface Charge &sigma;_s (C/m&sup2;)</text>`);
+      info.innerHTML = `<strong>High-Field Steric Saturation:</strong> &sigma;_s grows sub-exponentially (&radic;&phi;_0) as interfacial Li+ saturates at c_max = 40 c_0; 512-profile AVX2+OMP sweep = ${{npp.sweep.speedup_x.toFixed(2)}}x speedup.`;
+    }}
+    svg.innerHTML = out.join("");
+  }}
+
+  modes.forEach((m, idx) => {{
+    const btn = document.createElement("button");
+    btn.className = "tab" + (idx === 0 ? " active" : "");
+    btn.textContent = m;
+    btn.onclick = () => {{
+      active = idx;
+      tabs.querySelectorAll(".tab").forEach((b, j) => b.classList.toggle("active", j === idx));
+      draw();
+    }};
+    tabs.appendChild(btn);
+  }});
+  draw();
+}})();
 
 (function renderThermoelectricBTE() {{
   const tabs = document.getElementById("bte-tabs");
@@ -2474,7 +2703,7 @@ const D9 = ALL.v9;
 
     OUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     OUT_PATH.write_text(html, encoding="utf-8")
-    print(f"Generated Zero-CDN v9.0.0 dashboard: {OUT_PATH} ({len(html):,} bytes)")
+    print(f"Generated Zero-CDN v10.0.0 dashboard: {OUT_PATH} ({len(html):,} bytes)")
     return 0
 
 

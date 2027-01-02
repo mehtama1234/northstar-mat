@@ -12,13 +12,14 @@ import northstar_mat as nsm  # noqa: E402
 
 
 def main() -> int:
-    # 1. Exact v9.0.0 version & ABI version 9
+    # 1. Backwards-compatible v9+ version & ABI version >= 9
     ver = nsm.version()
-    assert ver == "9.0.0", f"Expected version 9.0.0, got {ver!r}"
+    major = int(ver.split(".")[0])
+    assert major >= 9, f"Expected version >= 9.0.0, got {ver!r}"
     print(f"[PASS] CABI_V9_01_ns_mat_version = {ver}")
 
     abi = nsm.abi_version()
-    assert abi == 9, f"Expected ABI version 9, got {abi}"
+    assert abi >= 9, f"Expected ABI version >= 9, got {abi}"
     print(f"[PASS] CABI_V9_02_ns_mat_abi_version = {abi}")
 
     # 2. ns_mat_thermoelectric_bte_v21 (Bi2Te3 optimal n-type ZT > 1.2, p-type, degenerate Wiedemann-Franz)

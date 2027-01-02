@@ -11,10 +11,10 @@ extern "C" {
 #define NS_MAT_API
 #endif
 
-/* Returns semantic version string ("9.0.0"). */
+/* Returns semantic version string ("10.0.0"). */
 NS_MAT_API const char* ns_mat_version(void);
 
-/* Returns integer ABI version (9). */
+/* Returns integer ABI version (10). */
 NS_MAT_API int ns_mat_abi_version(void);
 
 /*
@@ -176,6 +176,40 @@ NS_MAT_API int ns_mat_percolation_rrn_v22(int n_side,
                                           double* out_sigma_eff_mS_cm,
                                           double* out_kirchhoff_err,
                                           double* out_balance_err);
+
+/*
+ * Solves the v23 Ferroelectric LGD Hysteresis & Piezoelectric Coupling model
+ * and verifies equilibrium residual, analytical Pr/Ec, dissipation positivity,
+ * and piezoelectric strain against Oracle v10:
+ *   material_id = 0: PZT-5H, 1: BaTiO3, 2: HZO
+ *   temp_K in [50.0, T_c - 10.0], stress_MPa in [-500.0, 500.0]
+ * Returns 0 on success, non-zero on invalid arguments or verification failure.
+ */
+NS_MAT_API int ns_mat_lgd_ferroelectric(int material_id,
+                                        double temp_K,
+                                        double stress_MPa,
+                                        double* out_Pr_C_m2,
+                                        double* out_Ec_MV_m,
+                                        double* out_loop_area_MJ_m3,
+                                        double* out_max_residual);
+
+/*
+ * Solves the v24 Solid-State Electrolyte Nernst-Planck-Poisson Space-Charge Layer
+ * (Gouy-Chapman limit when steric_nu == 0.0, Bikerman steric when steric_nu > 0.0)
+ * and verifies Poisson residual, charge balance, Debye length, and Gouy-Chapman /
+ * steric bounds against Oracle v10:
+ *   electrolyte_id = 0: LLZO (eps_r=60), 1: LPSCl (eps_r=15)
+ *   phi0_V in [-1.5, 1.5], steric_nu in [0.0, 0.90], temp_K in [200.0, 600.0]
+ * Returns 0 on success, non-zero on invalid arguments or verification failure.
+ */
+NS_MAT_API int ns_mat_nernst_planck_scl(int electrolyte_id,
+                                        double phi0_V,
+                                        double steric_nu,
+                                        double temp_K,
+                                        double* out_lambda_D_nm,
+                                        double* out_surface_charge_C_m2,
+                                        double* out_poisson_res,
+                                        double* out_charge_bal_err);
 
 #ifdef __cplusplus
 }
